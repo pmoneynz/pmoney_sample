@@ -15,6 +15,15 @@
     --pad-hover: #4a4a4a;
     --border-color: #444;
     --playhead-color: #fff;
+    
+    /* iOS Safe Area Insets */
+    --safe-area-inset-top: env(safe-area-inset-top);
+    --safe-area-inset-right: env(safe-area-inset-right);
+    --safe-area-inset-bottom: env(safe-area-inset-bottom);
+    --safe-area-inset-left: env(safe-area-inset-left);
+    
+    /* Touch target sizes (iOS minimum 44x44px) */
+    --touch-target-min: 44px;
 }
 
 * {
@@ -27,14 +36,35 @@ body {
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     background: var(--bg-primary);
     color: var(--text-primary);
+    min-height: -webkit-fill-available;
     min-height: 100vh;
     overflow-x: hidden;
+    /* Prevent iOS text size adjustment */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    /* Smooth scrolling on iOS */
+    -webkit-overflow-scrolling: touch;
+    /* Prevent pull-to-refresh on iOS */
+    overscroll-behavior-y: contain;
+    /* Safe area padding */
+    padding-top: var(--safe-area-inset-top);
+    padding-bottom: var(--safe-area-inset-bottom);
+    padding-left: var(--safe-area-inset-left);
+    padding-right: var(--safe-area-inset-right);
 }
 
 #app {
     display: flex;
     flex-direction: column;
+    min-height: -webkit-fill-available;
     min-height: 100vh;
+    /* Prevent iOS bounce scrolling */
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    overflow: hidden;
 }
 
 .hidden {
@@ -52,11 +82,25 @@ body {
     font-weight: 600;
     cursor: pointer;
     transition: all 0.2s;
+    /* Touch optimization */
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    /* Ensure minimum touch target */
+    min-height: var(--touch-target-min);
+    min-width: var(--touch-target-min);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .btn-primary:hover {
     background: #33ddff;
     transform: translateY(-1px);
+}
+
+.btn-primary:active {
+    transform: scale(0.98);
+    background: #00b8e6;
 }
 
 .btn-secondary {
@@ -103,19 +147,29 @@ body {
     background: var(--bg-tertiary);
     color: var(--text-secondary);
     border: 1px solid var(--border-color);
-    width: 32px;
-    height: 32px;
+    width: var(--touch-target-min);
+    height: var(--touch-target-min);
+    min-width: var(--touch-target-min);
+    min-height: var(--touch-target-min);
     border-radius: 4px;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     transition: all 0.2s;
+    /* Touch optimization */
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
 }
 
 .btn-icon:hover {
     background: var(--pad-hover);
     color: var(--text-primary);
+}
+
+.btn-icon:active {
+    transform: scale(0.95);
+    background: var(--pad-hover);
 }
 
 .btn-icon:disabled {
@@ -132,15 +186,26 @@ body {
     background: var(--bg-tertiary);
     color: var(--text-secondary);
     border: 1px solid var(--border-color);
-    padding: 6px 12px;
+    padding: 8px 16px;
+    min-height: var(--touch-target-min);
     border-radius: 4px;
     font-size: 12px;
     cursor: pointer;
     transition: all 0.2s;
+    /* Touch optimization */
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .toggle-btn:hover {
     background: var(--pad-hover);
+}
+
+.toggle-btn:active {
+    transform: scale(0.95);
 }
 
 .toggle-btn.active {
@@ -160,17 +225,24 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 40px;
+    padding: 20px;
+    padding-top: max(20px, var(--safe-area-inset-top));
+    padding-bottom: max(20px, var(--safe-area-inset-bottom));
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
 }
 
 .drop-zone {
     width: 100%;
     max-width: 600px;
-    padding: 60px 40px;
+    padding: 40px 20px;
     border: 2px dashed var(--border-color);
     border-radius: 12px;
     text-align: center;
     transition: all 0.3s;
+    /* Touch optimization */
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
 }
 
 .drop-zone.drag-over {
@@ -213,16 +285,25 @@ body {
     display: flex;
     flex-direction: column;
     position: relative;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    /* Prevent iOS bounce scrolling */
+    overscroll-behavior-y: contain;
 }
 
 /* Track Info Bar */
 .track-info-bar {
     display: flex;
     align-items: center;
-    gap: 20px;
-    padding: 12px 20px;
+    gap: 12px;
+    padding: 12px 16px;
+    padding-top: max(12px, calc(12px + var(--safe-area-inset-top)));
     background: var(--bg-secondary);
     border-bottom: 1px solid var(--border-color);
+    flex-wrap: wrap;
+    /* Prevent text selection on mobile */
+    -webkit-user-select: none;
+    user-select: none;
 }
 
 .track-info {
@@ -238,7 +319,9 @@ body {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 300px;
+    max-width: 100%;
+    flex: 1;
+    min-width: 0;
 }
 
 .track-duration {
@@ -248,8 +331,9 @@ body {
 
 .track-time {
     font-family: 'Courier New', monospace;
-    font-size: 18px;
+    font-size: 16px;
     color: var(--accent-primary);
+    white-space: nowrap;
 }
 
 .track-analysis {
@@ -326,17 +410,24 @@ body {
 
 /* Waveform Section */
 .waveform-section {
-    padding: 16px 20px;
+    padding: 12px 16px;
     background: var(--bg-primary);
+    /* Touch optimization for canvas interactions */
+    touch-action: pan-x pinch-zoom;
 }
 
 .waveform-overview {
     position: relative;
-    height: 50px;
+    height: 60px;
+    min-height: 60px;
     background: var(--bg-secondary);
     border-radius: 4px;
     margin-bottom: 12px;
     overflow: hidden;
+    /* Touch optimization */
+    touch-action: pan-x;
+    -webkit-user-select: none;
+    user-select: none;
 }
 
 .waveform-overview canvas {
@@ -365,10 +456,15 @@ body {
 
 .waveform-main {
     position: relative;
-    height: 150px;
+    height: 180px;
+    min-height: 180px;
     background: var(--bg-secondary);
     border-radius: 4px;
     overflow: hidden;
+    /* Touch optimization */
+    touch-action: pan-x pinch-zoom;
+    -webkit-user-select: none;
+    user-select: none;
 }
 
 .waveform-main canvas {
@@ -445,28 +541,42 @@ body {
     right: 8px;
     display: flex;
     gap: 4px;
-    opacity: 0;
+    opacity: 1;
     transition: opacity 0.2s;
+    z-index: 20;
+    /* Always visible on mobile for better UX */
 }
 
-.waveform-main:hover .waveform-controls {
-    opacity: 1;
+@media (hover: hover) and (pointer: fine) {
+    .waveform-controls {
+        opacity: 0;
+    }
+    
+    .waveform-main:hover .waveform-controls {
+        opacity: 1;
+    }
 }
 
 /* Controls Section */
 .controls-section {
     display: flex;
-    gap: 24px;
-    padding: 12px 20px;
+    gap: 16px;
+    padding: 12px 16px;
     background: var(--bg-secondary);
     border-top: 1px solid var(--border-color);
     border-bottom: 1px solid var(--border-color);
+    flex-wrap: wrap;
+    /* Prevent text selection */
+    -webkit-user-select: none;
+    user-select: none;
 }
 
 .mode-controls {
     display: flex;
-    gap: 20px;
+    gap: 12px;
     align-items: center;
+    flex-wrap: wrap;
+    flex: 1;
 }
 
 .mode-group {
@@ -489,8 +599,9 @@ body {
 .master-section {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 8px;
     margin-left: auto;
+    flex-shrink: 0;
 }
 
 .master-section label {
@@ -506,8 +617,11 @@ body {
 
 /* Parameters Section */
 .params-section {
-    padding: 12px 20px;
+    padding: 12px 16px;
     background: var(--bg-primary);
+    /* Prevent text selection */
+    -webkit-user-select: none;
+    user-select: none;
 }
 
 .params-header {
@@ -548,20 +662,27 @@ body {
 
 .param-slider {
     width: 100%;
-    height: 6px;
+    height: 8px;
     -webkit-appearance: none;
+    appearance: none;
     background: var(--bg-tertiary);
-    border-radius: 3px;
+    border-radius: 4px;
     outline: none;
+    /* Touch optimization */
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
 }
 
 .param-slider::-webkit-slider-thumb {
     -webkit-appearance: none;
-    width: 14px;
-    height: 14px;
+    appearance: none;
+    width: 20px;
+    height: 20px;
     background: var(--accent-primary);
     border-radius: 50%;
     cursor: pointer;
+    /* Larger touch target */
+    margin-top: -6px;
 }
 
 .param-slider:disabled {
@@ -589,9 +710,15 @@ body {
 
 /* Pad Section */
 .pad-section {
-    padding: 16px 20px;
+    padding: 12px 16px;
+    padding-bottom: max(12px, calc(12px + var(--safe-area-inset-bottom)));
     background: var(--bg-secondary);
     flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    /* Prevent text selection */
+    -webkit-user-select: none;
+    user-select: none;
 }
 
 .pad-nav {
@@ -628,11 +755,22 @@ body {
     cursor: pointer;
     transition: all 0.1s;
     border: 2px solid transparent;
+    -webkit-user-select: none;
     user-select: none;
     position: relative;
+    /* Touch optimization */
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    /* Ensure minimum touch target */
+    min-height: var(--touch-target-min);
 }
 
 .pad:hover {
+    background: var(--pad-hover);
+}
+
+.pad:active {
+    transform: scale(0.95);
     background: var(--pad-hover);
 }
 
@@ -694,10 +832,11 @@ body {
 /* History Controls */
 .history-controls {
     position: fixed;
-    bottom: 20px;
-    right: 20px;
+    bottom: max(20px, calc(20px + var(--safe-area-inset-bottom)));
+    right: max(20px, calc(20px + var(--safe-area-inset-right)));
     display: flex;
     gap: 8px;
+    z-index: 100;
 }
 
 /* Context Menu */
@@ -731,28 +870,239 @@ body {
 /* Sliders */
 input[type="range"] {
     -webkit-appearance: none;
+    appearance: none;
     background: var(--bg-tertiary);
-    height: 6px;
-    border-radius: 3px;
+    height: 8px;
+    border-radius: 4px;
+    /* Touch optimization */
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
 }
 
 input[type="range"]::-webkit-slider-thumb {
     -webkit-appearance: none;
-    width: 16px;
-    height: 16px;
+    appearance: none;
+    width: 20px;
+    height: 20px;
     background: var(--accent-primary);
     border-radius: 50%;
     cursor: pointer;
+    /* Larger touch target */
+    margin-top: -6px;
 }
 
-/* Responsive */
+/* Responsive - Mobile First */
 @media (max-width: 768px) {
+    /* Typography adjustments */
+    .drop-text {
+        font-size: 16px;
+    }
+    
+    .drop-subtext {
+        font-size: 13px;
+    }
+    
+    .format-hint {
+        font-size: 11px;
+    }
+    
+    .track-name {
+        font-size: 13px;
+    }
+    
+    .track-duration {
+        font-size: 11px;
+    }
+    
+    .track-time {
+        font-size: 14px;
+    }
+    
+    /* Layout adjustments */
+    .track-info-bar {
+        gap: 8px;
+        padding: 10px 12px;
+        padding-top: max(10px, calc(10px + var(--safe-area-inset-top)));
+    }
+    
+    .track-analysis {
+        gap: 12px;
+    }
+    
+    .analysis-value {
+        font-size: 13px;
+    }
+    
+    .waveform-section {
+        padding: 10px 12px;
+    }
+    
+    .waveform-overview {
+        height: 50px;
+        min-height: 50px;
+    }
+    
+    .waveform-main {
+        height: 150px;
+        min-height: 150px;
+    }
+    
+    .controls-section {
+        gap: 12px;
+        padding: 10px 12px;
+    }
+    
+    .mode-controls {
+        gap: 8px;
+    }
+    
+    .mode-group label {
+        font-size: 9px;
+    }
+    
+    .params-section {
+        padding: 10px 12px;
+    }
+    
     .params-grid {
-        grid-template-columns: repeat(3, 1fr);
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+    }
+    
+    .param-control label {
+        font-size: 9px;
+    }
+    
+    .param-value {
+        font-size: 10px;
+    }
+    
+    .pad-section {
+        padding: 10px 12px;
+        padding-bottom: max(10px, calc(10px + var(--safe-area-inset-bottom)));
     }
     
     .pad-grid {
         grid-template-columns: repeat(4, 1fr);
         gap: 8px;
+        max-width: 100%;
+    }
+    
+    .pad-name {
+        font-size: 10px;
+    }
+    
+    .pad-number {
+        font-size: 11px;
+    }
+    
+    .autoset-section {
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 12px;
+    }
+    
+    .autoset-select {
+        width: 100%;
+        padding: 10px 12px;
+        font-size: 14px;
+        min-height: var(--touch-target-min);
+    }
+    
+    .autoset-btn {
+        width: 100%;
+    }
+    
+    .btn-small {
+        padding: 6px 12px;
+        font-size: 12px;
+        min-height: var(--touch-target-min);
+    }
+    
+    .history-controls {
+        bottom: max(16px, calc(16px + var(--safe-area-inset-bottom)));
+        right: max(16px, calc(16px + var(--safe-area-inset-right)));
+    }
+}
+
+/* Landscape orientation optimizations */
+@media (max-width: 768px) and (orientation: landscape) {
+    .waveform-overview {
+        height: 40px;
+        min-height: 40px;
+    }
+    
+    .waveform-main {
+        height: 120px;
+        min-height: 120px;
+    }
+    
+    .pad-grid {
+        grid-template-columns: repeat(8, 1fr);
+        gap: 6px;
+    }
+    
+    .params-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+/* Small phones (iPhone SE, etc.) */
+@media (max-width: 375px) {
+    .pad-grid {
+        gap: 6px;
+    }
+    
+    .params-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+    }
+    
+    .track-info-bar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+    }
+    
+    .track-analysis {
+        width: 100%;
+        justify-content: space-between;
+    }
+}
+
+/* Prevent hover effects on touch devices */
+@media (hover: none) and (pointer: coarse) {
+    .btn-primary:hover,
+    .btn-secondary:hover,
+    .btn-small:hover,
+    .btn-icon:hover,
+    .toggle-btn:hover,
+    .pad:hover {
+        transform: none;
+    }
+    
+    .track-info-bar:hover .eject-btn {
+        opacity: 0.6;
+    }
+}
+
+/* iOS Safari specific fixes */
+@supports (-webkit-touch-callout: none) {
+    body {
+        /* Fix iOS Safari 100vh issue */
+        min-height: -webkit-fill-available;
+    }
+    
+    #app {
+        min-height: -webkit-fill-available;
+    }
+    
+    /* Prevent iOS Safari text selection on long press */
+    * {
+        -webkit-touch-callout: none;
+    }
+    
+    input, textarea, select {
+        -webkit-touch-callout: default;
     }
 }
