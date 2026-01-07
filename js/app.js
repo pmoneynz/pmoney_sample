@@ -12,6 +12,10 @@ const App = {
     playbackMode: 'hold', // 'hold' or 'trigger'
     voiceMode: 'mono',    // 'mono' or 'poly'
     keyboardMode: false,
+    keyboardBaseCue: null, // The cue used for keyboard mode
+    glideTime: 0, // Glide time in ms (0 = off)
+    glideMode: 'trigger', // 'trigger' or 'sustain'
+    lastKeyboardPitch: 0, // For glide tracking
     
     // Animation frame
     animationFrame: null,
@@ -505,6 +509,74 @@ const App = {
     },
 
     /**
+     * Toggle keyboard mode
+     */
+    toggleKeyboardMode() {
+        this.keyboardMode = !this.keyboardMode;
+        
+        if (this.keyboardMode) {
+            // Use first selected cue as base, or first cue with content
+            const selected = CueManager.getSelectedCues();
+            if (selected.length > 0) {
+                this.keyboardBaseCue = selected[0];
+            } else {
+                const allCues = CueManager.getAllCues();
+                this.keyboardBaseCue = allCues.length > 0 ? allCues[0] : null;
+            }
+        } else {
+            this.keyboardBaseCue = null;
+        }
+        
+        return this.keyboardMode;
+    },
+
+    /**
+     * Play keyboard mode note
+     * @param {number} semitone - Semitone offset from center (pad 16 = 0)
+     * @param {number} velocity - Note velocity (0-1)
+     */
+    playKeyboardNote(semitone, velocity = 1.0) {
+        if (!this.keyboardBaseCue || !AudioEngine.audioBuffer) return;
+        
+        // Create a modified cue with pitch shift
+        const cue = {
+            ...this.keyboardBaseCue,
+            params: {
+                ...this.keyboardBaseCue.params,
+                keyShift: semitone
+            }
+        };
+        
+        // In mono mode, apply glide
+        if (this.voiceMode === 'mono' && this.glideTime > 0) {
+            // Stop previous voices and glide
+            AudioEngine.stopAll();
+            PadUI.clearPlaying();
+        } else if (this.voiceMode === 'mono') {
+            AudioEngine.stopAll();
+            PadUI.clearPlaying();
+        }
+        
+        // Play the note
+        AudioEngine.playCue('keyboard', cue, {
+            velocity,
+            velocityEnabled: MIDI.velocityEnabled
+        });
+        
+        this.lastKeyboardPitch = semitone;
+    },
+
+    /**
+     * Stop keyboard mode note
+     */
+    stopKeyboardNote() {
+        if (this.playbackMode === 'hold') {
+            const release = this.keyboardBaseCue?.params.release || 0;
+            AudioEngine.stopCue('keyboard', release);
+        }
+    },
+
+    /**
      * Setup mode control buttons
      */
     setupModeControls() {
@@ -548,7 +620,7 @@ const App = {
         // Keyboard mode
         if (keyboardBtn) {
             keyboardBtn.addEventListener('click', () => {
-                this.keyboardMode = !this.keyboardMode;
+                this.toggleKeyboardMode();
                 keyboardBtn.classList.toggle('active', this.keyboardMode);
             });
         }
@@ -929,8 +1001,55 @@ const App = {
         };
 
         PadUI.onPadHold = (padIndex) => {
+            if (!this.isLoaded) return;
+            
+            // Keyboard mode - play source cue with pitch offset
+            if (this.keyboardMode && this.keyboardBaseCue) {
+                const sourceCue = this.keyboardBaseCue;
+                const centerPad = 16; // Pad 17 is center (original pitch)
+                const pitchOffset = padIndex - centerPad;
+                
+                // Create a modified cue with pitch shift
+                const keyboardCue = {
+                    ...sourceCue,
+                    params: {
+                        ...sourceCue.params,
+                        keyShift: (sourceCue.params.keyShift || 0) + pitchOffset
+                    }
+                };
+                
+                // Handle glide
+                if (this.glideTime > 0 && this.voiceMode === 'mono' && this.lastKeyboardPitch !== 0) {
+                    // Apply glide - for now just play with the pitch offset
+                    if (this.voiceMode === 'mono') {
+                        AudioEngine.stopAll();
+                        PadUI.clearPlaying();
+                    }
+                    AudioEngine.playCue(padIndex, keyboardCue, {
+                        velocity: 1.0,
+                        velocityEnabled: MIDI.velocityEnabled
+                    });
+                } else {
+                    // Stop other voices in mono mode
+                    if (this.voiceMode === 'mono') {
+                        AudioEngine.stopAll();
+                        PadUI.clearPlaying();
+                    }
+                    
+                    AudioEngine.playCue(padIndex, keyboardCue, {
+                        velocity: 1.0,
+                        velocityEnabled: MIDI.velocityEnabled
+                    });
+                }
+                
+                this.lastKeyboardPitch = pitchOffset;
+                PadUI.setPlaying(padIndex, true);
+                return;
+            }
+            
+            // Normal mode - play cue on this pad
             const cue = CueManager.getCue(padIndex);
-            if (!cue || !this.isLoaded) return;
+            if (!cue) return;
 
             // Stop other voices in mono mode
             if (this.voiceMode === 'mono') {

@@ -16,6 +16,7 @@ const Parameters = {
     // State
     enabled: false,
     multiSelect: false,
+    fineMode: false, // Ctrl key held for fine adjustment
 
     /**
      * Initialize parameter controls
@@ -51,6 +52,32 @@ const Parameters = {
      * Setup event listeners for controls
      */
     setupListeners() {
+        // Track Ctrl key for fine adjustment
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.metaKey) {
+                this.fineMode = true;
+                this.updateSliderSteps();
+            }
+        });
+        
+        document.addEventListener('keyup', (e) => {
+            if (!e.ctrlKey && !e.metaKey) {
+                this.fineMode = false;
+                this.updateSliderSteps();
+            }
+        });
+        
+        // Shift+click to reset to default
+        Object.entries(this.controls).forEach(([param, ctrl]) => {
+            if (ctrl && ctrl.tagName === 'INPUT') {
+                ctrl.addEventListener('click', (e) => {
+                    if (e.shiftKey) {
+                        this.resetToDefault(param);
+                    }
+                });
+            }
+        });
+        
         // Slider controls
         if (this.controls.level) {
             this.controls.level.addEventListener('input', () => {
@@ -258,6 +285,54 @@ const Parameters = {
             reverse: false,
             favorite: false
         });
+    },
+
+    /**
+     * Default values for reset
+     */
+    defaults: {
+        level: 0,
+        filter: 17000,
+        attack: 0,
+        release: 0,
+        keyShift: 0,
+        timeStretch: 100
+    },
+
+    /**
+     * Normal and fine step values
+     */
+    steps: {
+        level: { normal: 0.5, fine: 0.1 },
+        filter: { normal: 100, fine: 10 },
+        attack: { normal: 50, fine: 1 },
+        release: { normal: 50, fine: 1 },
+        keyShift: { normal: 1, fine: 1 },
+        timeStretch: { normal: 5, fine: 1 }
+    },
+
+    /**
+     * Update slider step sizes based on fine mode
+     */
+    updateSliderSteps() {
+        Object.entries(this.steps).forEach(([param, stepValues]) => {
+            const ctrl = this.controls[param];
+            if (ctrl) {
+                ctrl.step = this.fineMode ? stepValues.fine : stepValues.normal;
+            }
+        });
+    },
+
+    /**
+     * Reset a parameter to its default value
+     */
+    resetToDefault(param) {
+        const defaultValue = this.defaults[param];
+        if (defaultValue !== undefined && this.controls[param]) {
+            this.controls[param].value = defaultValue;
+            this.updateDisplay(param);
+            this.emitChange(param, defaultValue);
+        }
     }
 };
 

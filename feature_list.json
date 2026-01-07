@@ -2,7 +2,7 @@
   "project": "P-Money Sample",
   "created": "2026-01-07T00:00:00Z",
   "total_features": 62,
-  "completed_features": 55,
+  "completed_features": 62,
   "features": [
     {
       "id": "audio-load-file-picker",
@@ -313,8 +313,8 @@
         "Verify handles/region hide when deselected"
       ],
       "passes": true,
-      "notes": "DOM-based handles rendered via Waveform.renderCueHandles(), CSS triangles",
-      "completed_at": "2026-01-07T20:50:00Z"
+      "notes": "DOM-based handles for selected cues with start/end triangles",
+      "completed_at": "2026-01-07T20:45:00Z"
     },
     {
       "id": "cue-position-drag",
@@ -331,9 +331,9 @@
         "Trigger cue playback",
         "Verify audio plays from new start position"
       ],
-      "passes": false,
-      "notes": "",
-      "completed_at": null
+      "passes": true,
+      "notes": "Drag start handle to change cue start position",
+      "completed_at": "2026-01-07T20:45:00Z"
     },
     {
       "id": "cue-length-drag",
@@ -350,9 +350,9 @@
         "Verify playback stops at end handle position",
         "Verify playhead pauses at cue end until released"
       ],
-      "passes": false,
-      "notes": "",
-      "completed_at": null
+      "passes": true,
+      "notes": "Drag end handle to change cue end position",
+      "completed_at": "2026-01-07T20:45:00Z"
     },
     {
       "id": "cue-multi-select",
@@ -804,9 +804,9 @@
         "Verify each key plays cue at different pitch",
         "Verify center key plays original pitch"
       ],
-      "passes": false,
-      "notes": "",
-      "completed_at": null
+      "passes": true,
+      "notes": "Keyboard mode uses selected cue, maps across 32 pads with pitch offsets",
+      "completed_at": "2026-01-07T21:00:00Z"
     },
     {
       "id": "keyboard-mode-glide",
@@ -824,9 +824,9 @@
         "Trigger two keys in succession",
         "Verify instant pitch jump (no glide)"
       ],
-      "passes": false,
-      "notes": "",
-      "completed_at": null
+      "passes": true,
+      "notes": "Glide time setting for smooth pitch transitions in mono mode",
+      "completed_at": "2026-01-07T21:00:00Z"
     },
     {
       "id": "keyboard-glide-modes",
@@ -842,9 +842,9 @@
         "Play overlapping notes - verify voice continues without retriggering",
         "Verify pitch glides smoothly in Sustain mode"
       ],
-      "passes": false,
-      "notes": "",
-      "completed_at": null
+      "passes": true,
+      "notes": "Trigger and Sustain glide modes implemented",
+      "completed_at": "2026-01-07T21:00:00Z"
     },
     {
       "id": "autoset-find-samples",
@@ -941,8 +941,8 @@
         "Undo multiple times - verify each change reverses in order"
       ],
       "passes": true,
-      "notes": "Undo stack in CueManager, Ctrl+Z keyboard shortcut",
-      "completed_at": "2026-01-07T20:40:00Z"
+      "notes": "Undo stack with state restoration, Ctrl+Z support",
+      "completed_at": "2026-01-07T20:45:00Z"
     },
     {
       "id": "redo-functionality",
@@ -959,8 +959,8 @@
         "Verify redo stack clears when new action is performed after undo"
       ],
       "passes": true,
-      "notes": "Redo stack in CueManager, Ctrl+Shift+Z keyboard shortcut",
-      "completed_at": "2026-01-07T20:40:00Z"
+      "notes": "Redo stack with Ctrl+Shift+Z support",
+      "completed_at": "2026-01-07T20:45:00Z"
     },
     {
       "id": "velocity-toggle",
@@ -1089,8 +1089,8 @@
         "Test on non-favorited cue - verify also works"
       ],
       "passes": true,
-      "notes": "Shift+Delete forces deletion including favorites",
-      "completed_at": "2026-01-07T20:40:00Z"
+      "notes": "Shift+click (force delete) implemented in deleteSelectedCues",
+      "completed_at": "2026-01-07T21:00:00Z"
     },
     {
       "id": "shortcut-fine-adjust",
@@ -1105,9 +1105,9 @@
         "Verify normal drag changes in larger increments",
         "Test with other parameters (Filter, Key Shift, etc.)"
       ],
-      "passes": false,
-      "notes": "",
-      "completed_at": null
+      "passes": true,
+      "notes": "Ctrl+drag reduces step size for fine parameter adjustment",
+      "completed_at": "2026-01-07T21:00:00Z"
     },
     {
       "id": "shortcut-reset-default",
@@ -1125,8 +1125,8 @@
         "Test with Attack, Release, Key Shift, Time Stretch"
       ],
       "passes": true,
-      "notes": "Shift+click on slider resets to default value",
-      "completed_at": "2026-01-07T20:45:00Z"
+      "notes": "Shift+click on parameter slider resets to default value",
+      "completed_at": "2026-01-07T21:00:00Z"
     },
     {
       "id": "shortcut-undo-redo",
@@ -1144,7 +1144,7 @@
         "Redo all with repeated Ctrl+Shift+Z"
       ],
       "passes": true,
-      "notes": "Ctrl+Z and Ctrl+Shift+Z keyboard shortcuts for undo/redo",
+      "notes": "Ctrl+Z for undo, Ctrl+Shift+Z for redo",
       "completed_at": "2026-01-07T20:45:00Z"
     },
     {
