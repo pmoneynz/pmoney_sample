@@ -3,224 +3,1829 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>P-Money Sample</title>
-    <link rel="stylesheet" href="css/styles.css">
+    <title>Audio Editor</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: #1a1a2e;
+            color: #eee;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #00d4ff;
+        }
+
+        .panel {
+            background: #16213e;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+
+        .panel-title {
+            font-size: 12px;
+            text-transform: uppercase;
+            color: #888;
+            margin-bottom: 12px;
+            letter-spacing: 1px;
+        }
+
+        /* File Input */
+        .file-section {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            display: inline-block;
+        }
+
+        .file-input-wrapper input[type="file"] {
+            position: absolute;
+            top: 0;
+            left: 0;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .file-btn {
+            display: inline-block;
+            background: #00d4ff;
+            color: #1a1a2e;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .file-btn:hover {
+            background: #00b8e6;
+        }
+
+        .file-info {
+            color: #888;
+            font-size: 14px;
+        }
+
+        .file-info.loaded {
+            color: #4ade80;
+        }
+
+        /* Waveform */
+        .waveform-container {
+            position: relative;
+            background: #0f0f23;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        #waveformCanvas {
+            display: block;
+            width: 100%;
+            height: 200px;
+            cursor: crosshair;
+        }
+
+        .playhead {
+            position: absolute;
+            top: 0;
+            width: 2px;
+            height: 100%;
+            background: #ff4444;
+            pointer-events: none;
+            display: none;
+        }
+
+        .region-overlay {
+            position: absolute;
+            top: 0;
+            height: 100%;
+            background: rgba(0, 212, 255, 0.2);
+            border-left: 2px solid #00d4ff;
+            border-right: 2px solid #00d4ff;
+            pointer-events: none;
+            display: none;
+        }
+
+        /* Time Display */
+        .time-display {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            color: #888;
+        }
+
+        .current-time {
+            color: #00d4ff;
+            font-size: 18px;
+        }
+
+        /* Transport Controls */
+        .transport {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background: #2d3a5a;
+            border: none;
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn:hover:not(:disabled) {
+            background: #3d4a6a;
+        }
+
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .btn.primary {
+            background: #00d4ff;
+            color: #1a1a2e;
+        }
+
+        .btn.primary:hover:not(:disabled) {
+            background: #00b8e6;
+        }
+
+        .btn.danger {
+            background: #ef4444;
+        }
+
+        .btn.danger:hover:not(:disabled) {
+            background: #dc2626;
+        }
+
+        .btn.success {
+            background: #22c55e;
+            color: #1a1a2e;
+        }
+
+        .btn.success:hover:not(:disabled) {
+            background: #16a34a;
+        }
+
+        /* Edit Controls */
+        .edit-controls {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .edit-group {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .edit-group label {
+            font-size: 12px;
+            color: #888;
+        }
+
+        .edit-group input[type="number"] {
+            width: 80px;
+            background: #0f0f23;
+            border: 1px solid #2d3a5a;
+            color: #fff;
+            padding: 8px;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        /* Zoom Controls */
+        .zoom-controls {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .zoom-slider {
+            flex: 1;
+            max-width: 200px;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 6px;
+            background: #2d3a5a;
+            border-radius: 3px;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 16px;
+            height: 16px;
+            background: #00d4ff;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        /* Messages */
+        .message {
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 16px;
+            display: none;
+        }
+
+        .message.error {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid #ef4444;
+            color: #fca5a5;
+        }
+
+        .message.success {
+            background: rgba(34, 197, 94, 0.2);
+            border: 1px solid #22c55e;
+            color: #86efac;
+        }
+
+        .message.info {
+            background: rgba(0, 212, 255, 0.2);
+            border: 1px solid #00d4ff;
+            color: #67e8f9;
+        }
+
+        .message.visible {
+            display: block;
+        }
+
+        /* Regions List */
+        .regions-list {
+            max-height: 150px;
+            overflow-y: auto;
+            font-size: 13px;
+        }
+
+        .region-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            background: #0f0f23;
+            border-radius: 4px;
+            margin-bottom: 4px;
+        }
+
+        .region-item.selected {
+            background: rgba(0, 212, 255, 0.2);
+            border: 1px solid #00d4ff;
+        }
+
+        .region-item .region-info {
+            font-family: 'Courier New', monospace;
+        }
+
+        /* Loop indicator */
+        .loop-active {
+            color: #fbbf24;
+        }
+
+        /* Scroll bar for waveform */
+        .waveform-scroll {
+            width: 100%;
+            height: 12px;
+            background: #0f0f23;
+            border-radius: 0 0 6px 6px;
+            display: none;
+        }
+
+        .waveform-scroll.visible {
+            display: block;
+        }
+
+        .waveform-scroll input[type="range"] {
+            width: 100%;
+            height: 12px;
+            background: #2d3a5a;
+            border-radius: 0 0 6px 6px;
+        }
+
+        /* Speed controls */
+        .speed-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 0 12px;
+            border-left: 1px solid #2d3a5a;
+            margin-left: 12px;
+        }
+
+        .speed-display {
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            color: #fbbf24;
+            min-width: 60px;
+            text-align: center;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+
+        .speed-display:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .speed-btn {
+            padding: 8px 12px;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        /* Checkbox styling */
+        .checkbox-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .checkbox-wrapper input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        /* Grid layout for controls */
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 16px;
+        }
+    </style>
 </head>
 <body>
-    <div id="app">
-        <!-- Empty State: Load Audio -->
-        <div id="empty-state" class="empty-state">
-            <div class="drop-zone" id="drop-zone">
-                <div class="drop-zone-content">
-                    <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                        <polyline points="17 8 12 3 7 8"/>
-                        <line x1="12" y1="3" x2="12" y2="15"/>
-                    </svg>
-                    <p class="drop-text">Drag & drop audio file here</p>
-                    <p class="drop-subtext">or</p>
-                    <button id="load-file-btn" class="btn-primary">Load audio file</button>
-                    <input type="file" id="file-input" accept="audio/*,.wav,.mp3,.aiff,.aif,.m4a,.aac,.flac,.ogg" hidden>
-                    <p class="format-hint">Supports: WAV, MP3, AIFF, AAC, FLAC, OGG</p>
+    <div class="container">
+        <h1>🎵 Audio Editor</h1>
+
+        <!-- Messages -->
+        <div id="message" class="message"></div>
+
+        <!-- File Input -->
+        <div class="panel">
+            <div class="panel-title">Load Audio</div>
+            <div class="file-section">
+                <div class="file-input-wrapper">
+                    <span class="file-btn">Choose Audio File</span>
+                    <input type="file" id="audioFile" accept="audio/*">
+                </div>
+                <span id="fileInfo" class="file-info">No file loaded</span>
+            </div>
+        </div>
+
+        <!-- Waveform -->
+        <div class="panel">
+            <div class="panel-title">Waveform</div>
+            <div class="waveform-container" id="waveformContainer">
+                <canvas id="waveformCanvas"></canvas>
+                <div class="playhead" id="playhead"></div>
+                <div class="region-overlay" id="regionOverlay"></div>
+            </div>
+            <div class="waveform-scroll" id="waveformScroll">
+                <input type="range" id="scrollSlider" min="0" max="100" value="0" step="0.1">
+            </div>
+            <div class="time-display">
+                <span class="current-time" id="currentTime">00:00.000</span>
+                <span id="duration">Duration: --:--</span>
+            </div>
+        </div>
+
+        <!-- Transport -->
+        <div class="panel">
+            <div class="panel-title">Transport</div>
+            <div class="transport">
+                <button id="playBtn" class="btn primary" disabled>▶ Play</button>
+                <button id="pauseBtn" class="btn" disabled>⏸ Pause</button>
+                <button id="stopBtn" class="btn" disabled>■ Stop</button>
+                <div class="checkbox-wrapper">
+                    <input type="checkbox" id="loopCheckbox">
+                    <label for="loopCheckbox">Loop Selection</label>
+                </div>
+                <div class="speed-controls">
+                    <span style="font-size: 12px; color: #888;">Speed:</span>
+                    <button id="speedDownBtn" class="btn speed-btn" disabled>−</button>
+                    <span id="speedDisplay" class="speed-display" title="Click to reset to 1.0x">1.00x</span>
+                    <button id="speedUpBtn" class="btn speed-btn" disabled>+</button>
                 </div>
             </div>
         </div>
 
-        <!-- Loaded State: Main Application -->
-        <div id="loaded-state" class="loaded-state hidden">
-            <!-- Track Info Bar -->
-            <div class="track-info-bar">
-                <div class="track-info">
-                    <span id="track-name" class="track-name">No file loaded</span>
-                    <span id="track-duration" class="track-duration">00:00</span>
-                </div>
-                <div class="track-time">
-                    <span id="elapsed-time" class="elapsed-time">00:00.000</span>
-                </div>
-                <div class="track-analysis">
-                    <div class="analysis-item">
-                        <span class="analysis-label">BPM</span>
-                        <span id="track-bpm" class="analysis-value">--</span>
-                    </div>
-                    <div class="analysis-item">
-                        <span class="analysis-label">KEY</span>
-                        <span id="track-key" class="analysis-value">--</span>
-                    </div>
-                </div>
-                <button id="eject-btn" class="btn-icon eject-btn" title="Eject file">
-                    <svg viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M12 5l-8 9h16l-8-9zm-8 11h16v2H4v-2z"/>
-                    </svg>
-                </button>
-            </div>
-
-            <!-- Loading Overlay -->
-            <div id="loading-overlay" class="loading-overlay hidden">
-                <div class="loading-content">
-                    <p id="loading-text">Loading audio...</p>
-                    <div class="progress-bar">
-                        <div id="progress-fill" class="progress-fill"></div>
-                    </div>
-                    <button id="cancel-load-btn" class="btn-secondary">Cancel</button>
+        <div class="controls-grid">
+            <!-- Zoom -->
+            <div class="panel">
+                <div class="panel-title">Zoom</div>
+                <div class="zoom-controls">
+                    <button id="zoomOutBtn" class="btn" disabled>−</button>
+                    <input type="range" id="zoomSlider" class="zoom-slider" min="1" max="50" value="1" disabled>
+                    <button id="zoomInBtn" class="btn" disabled>+</button>
+                    <span id="zoomLevel">1x</span>
                 </div>
             </div>
 
-            <!-- Waveform Section -->
-            <div class="waveform-section">
-                <!-- Overview Waveform -->
-                <div class="waveform-overview">
-                    <canvas id="overview-canvas"></canvas>
-                    <div id="overview-playhead" class="overview-playhead"></div>
-                    <div id="overview-viewport" class="overview-viewport"></div>
+            <!-- Edit Points -->
+            <div class="panel">
+                <div class="panel-title">Edit Points</div>
+                <div class="edit-controls">
+                    <button id="setInBtn" class="btn" disabled>Set In [I]</button>
+                    <button id="setOutBtn" class="btn" disabled>Set Out [O]</button>
+                    <button id="clearPointsBtn" class="btn" disabled>Clear</button>
                 </div>
+            </div>
+        </div>
 
-                <!-- Main Waveform -->
-                <div class="waveform-main">
-                    <canvas id="main-canvas"></canvas>
-                    <div id="main-playhead" class="main-playhead"></div>
-                    <div id="cue-markers" class="cue-markers"></div>
+        <div class="controls-grid">
+            <!-- Edit Actions -->
+            <div class="panel">
+                <div class="panel-title">Edit Actions</div>
+                <div class="edit-controls">
+                    <button id="trimBtn" class="btn" disabled>Trim to Selection</button>
+                    <button id="splitBtn" class="btn" disabled>Split at Playhead</button>
+                    <button id="deleteBtn" class="btn danger" disabled>Delete Selection</button>
+                    <button id="undoBtn" class="btn" disabled>Undo</button>
+                </div>
+            </div>
+
+            <!-- Fades -->
+            <div class="panel">
+                <div class="panel-title">Fades</div>
+                <div class="edit-controls">
+                    <div class="edit-group">
+                        <label>In (ms):</label>
+                        <input type="number" id="fadeInMs" value="50" min="0" max="5000">
+                    </div>
+                    <button id="fadeInBtn" class="btn" disabled>Fade In</button>
+                    <div class="edit-group">
+                        <label>Out (ms):</label>
+                        <input type="number" id="fadeOutMs" value="100" min="0" max="5000">
+                    </div>
+                    <button id="fadeOutBtn" class="btn" disabled>Fade Out</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Regions -->
+        <div class="panel">
+            <div class="panel-title">Regions</div>
+            <div id="regionsList" class="regions-list">
+                <p style="color: #888; font-style: italic;">No regions. Load audio to begin.</p>
+            </div>
+        </div>
+
+        <!-- Export -->
+        <div class="panel">
+            <div class="panel-title">Export</div>
+            <div class="edit-controls">
+                <button id="exportBtn" class="btn success" disabled>Export as WAV</button>
+                <span id="exportStatus" class="file-info"></span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // Audio Editor - Web Audio API Implementation
+        // ============================================
+
+        class AudioEditor {
+            constructor() {
+                // Audio Context
+                this.audioContext = null;
+                this.audioBuffer = null;
+                this.sourceNode = null;
+                this.gainNode = null;
+                
+                // Playback state
+                this.isPlaying = false;
+                this.isPaused = false;
+                this.startTime = 0;
+                this.pausedAt = 0;
+                this.playbackPosition = 0;
+                
+                // Edit state (non-destructive)
+                this.regions = []; // Array of {start, end, fadeIn, fadeOut}
+                this.selectedRegionIndex = 0;
+                this.inPoint = null;
+                this.outPoint = null;
+                this.loopEnabled = false;
+                
+                // Edit history for undo
+                this.editHistory = [];
+                
+                // Zoom & scroll
+                this.zoomLevel = 1;
+                this.scrollOffset = 0;
+                
+                // Playback speed (tape-style: pitch changes with speed)
+                this.playbackRate = 1.0;
+                
+                // Canvas
+                this.canvas = null;
+                this.ctx = null;
+                this.waveformData = null;
+                
+                // Animation
+                this.animationId = null;
+                
+                // File info
+                this.fileName = '';
+                
+                this.init();
+            }
+            
+            init() {
+                // Get DOM elements
+                this.canvas = document.getElementById('waveformCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.playhead = document.getElementById('playhead');
+                this.regionOverlay = document.getElementById('regionOverlay');
+                
+                // Set up canvas resolution
+                this.resizeCanvas();
+                window.addEventListener('resize', () => this.resizeCanvas());
+                
+                // Bind event handlers
+                this.bindEvents();
+                
+                // Keyboard shortcuts
+                this.bindKeyboardShortcuts();
+            }
+            
+            resizeCanvas() {
+                const container = this.canvas.parentElement;
+                const rect = container.getBoundingClientRect();
+                const dpr = window.devicePixelRatio || 1;
+                
+                this.canvas.width = rect.width * dpr;
+                this.canvas.height = 200 * dpr;
+                this.ctx.scale(dpr, dpr);
+                
+                this.canvas.style.width = rect.width + 'px';
+                this.canvas.style.height = '200px';
+                
+                if (this.waveformData) {
+                    this.drawWaveform();
+                }
+            }
+            
+            bindEvents() {
+                // File input
+                document.getElementById('audioFile').addEventListener('change', (e) => this.loadFile(e));
+                
+                // Transport
+                document.getElementById('playBtn').addEventListener('click', () => this.play());
+                document.getElementById('pauseBtn').addEventListener('click', () => this.pause());
+                document.getElementById('stopBtn').addEventListener('click', () => this.stop());
+                document.getElementById('loopCheckbox').addEventListener('change', (e) => {
+                    this.loopEnabled = e.target.checked;
+                });
+                
+                // Zoom
+                document.getElementById('zoomInBtn').addEventListener('click', () => this.zoomIn());
+                document.getElementById('zoomOutBtn').addEventListener('click', () => this.zoomOut());
+                document.getElementById('zoomSlider').addEventListener('input', (e) => {
+                    this.zoomLevel = parseFloat(e.target.value);
+                    this.updateZoomDisplay();
+                    this.drawWaveform();
+                });
+                
+                // Edit points
+                document.getElementById('setInBtn').addEventListener('click', () => this.setInPoint());
+                document.getElementById('setOutBtn').addEventListener('click', () => this.setOutPoint());
+                document.getElementById('clearPointsBtn').addEventListener('click', () => this.clearPoints());
+                
+                // Edit actions
+                document.getElementById('trimBtn').addEventListener('click', () => this.trim());
+                document.getElementById('splitBtn').addEventListener('click', () => this.splitAtPlayhead());
+                document.getElementById('deleteBtn').addEventListener('click', () => this.deleteSelection());
+                document.getElementById('undoBtn').addEventListener('click', () => this.undo());
+                
+                // Fades
+                document.getElementById('fadeInBtn').addEventListener('click', () => this.applyFadeIn());
+                document.getElementById('fadeOutBtn').addEventListener('click', () => this.applyFadeOut());
+                
+                // Export
+                document.getElementById('exportBtn').addEventListener('click', () => this.exportWav());
+                
+                // Canvas interactions
+                this.canvas.addEventListener('click', (e) => this.handleCanvasClick(e));
+                this.canvas.addEventListener('mousedown', (e) => this.handleCanvasMouseDown(e));
+                
+                // Scroll (mouse wheel on waveform)
+                this.canvas.addEventListener('wheel', (e) => this.handleWaveformScroll(e));
+                document.getElementById('scrollSlider').addEventListener('input', (e) => {
+                    this.handleScrollSlider(e);
+                });
+                
+                // Speed controls
+                document.getElementById('speedUpBtn').addEventListener('click', () => this.speedUp());
+                document.getElementById('speedDownBtn').addEventListener('click', () => this.speedDown());
+                document.getElementById('speedDisplay').addEventListener('click', () => this.resetSpeed());
+            }
+            
+            bindKeyboardShortcuts() {
+                document.addEventListener('keydown', (e) => {
+                    if (!this.audioBuffer) return;
                     
-                    <!-- Waveform Controls -->
-                    <div class="waveform-controls">
-                        <button id="zoom-in-btn" class="btn-icon" title="Zoom In">+</button>
-                        <button id="zoom-out-btn" class="btn-icon" title="Zoom Out">−</button>
-                        <button id="freeze-btn" class="btn-icon" title="Freeze View">
-                            <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
-                                <path d="M12 2L9 5H6v3l-3 3 3 3v3h3l3 3 3-3h3v-3l3-3-3-3V5h-3l-3-3zm0 4a6 6 0 110 12 6 6 0 010-12z"/>
-                            </svg>
-                        </button>
+                    // Ignore if typing in input
+                    if (e.target.tagName === 'INPUT') return;
+                    
+                    switch(e.key.toLowerCase()) {
+                        case ' ':
+                            e.preventDefault();
+                            if (this.isPlaying) this.pause();
+                            else this.play();
+                            break;
+                        case 'i':
+                            this.setInPoint();
+                            break;
+                        case 'o':
+                            this.setOutPoint();
+                            break;
+                        case 'z':
+                            if (e.metaKey || e.ctrlKey) {
+                                e.preventDefault();
+                                this.undo();
+                            }
+                            break;
+                    }
+                });
+            }
+            
+            // ============================================
+            // File Loading
+            // ============================================
+            
+            async loadFile(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+                
+                try {
+                    this.showMessage('Loading audio file...', 'info');
+                    
+                    // Clean up previous state
+                    this.cleanup();
+                    
+                    // Create new audio context
+                    this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    
+                    // Read file
+                    const arrayBuffer = await file.arrayBuffer();
+                    
+                    // Decode audio
+                    this.audioBuffer = await this.audioContext.decodeAudioData(arrayBuffer);
+                    
+                    this.fileName = file.name;
+                    
+                    // Initialize regions with single region spanning entire audio
+                    this.regions = [{
+                        start: 0,
+                        end: this.audioBuffer.duration,
+                        fadeIn: 0,
+                        fadeOut: 0
+                    }];
+                    this.selectedRegionIndex = 0;
+                    
+                    // Clear edit state
+                    this.inPoint = null;
+                    this.outPoint = null;
+                    this.editHistory = [];
+                    this.zoomLevel = 1;
+                    this.scrollOffset = 0;
+                    this.playbackRate = 1.0;
+                    
+                    // Generate waveform data
+                    this.generateWaveformData();
+                    
+                    // Draw waveform
+                    this.drawWaveform();
+                    
+                    // Update UI
+                    this.updateFileInfo();
+                    this.enableControls();
+                    this.updateRegionsList();
+                    this.updateRegionOverlay();
+                    this.updateSpeedDisplay();
+                    this.updateScrollBar();
+                    document.getElementById('zoomSlider').value = 1;
+                    this.updateZoomDisplay();
+                    
+                    this.showMessage(`Loaded: ${file.name} (${this.formatTime(this.audioBuffer.duration)})`, 'success');
+                    
+                } catch (error) {
+                    console.error('Error loading file:', error);
+                    this.showMessage(`Error loading file: ${error.message}`, 'error');
+                }
+            }
+            
+            generateWaveformData() {
+                const rawData = this.audioBuffer.getChannelData(0);
+                const samples = this.canvas.width;
+                const blockSize = Math.floor(rawData.length / samples);
+                
+                this.waveformData = [];
+                
+                for (let i = 0; i < samples; i++) {
+                    const start = blockSize * i;
+                    let min = 1.0;
+                    let max = -1.0;
+                    
+                    for (let j = 0; j < blockSize; j++) {
+                        const sample = rawData[start + j];
+                        if (sample < min) min = sample;
+                        if (sample > max) max = sample;
+                    }
+                    
+                    this.waveformData.push({ min, max });
+                }
+            }
+            
+            // ============================================
+            // Waveform Drawing
+            // ============================================
+            
+            drawWaveform() {
+                if (!this.waveformData || !this.audioBuffer) return;
+                
+                const width = this.canvas.width / (window.devicePixelRatio || 1);
+                const height = this.canvas.height / (window.devicePixelRatio || 1);
+                const centerY = height / 2;
+                
+                // Clear canvas
+                this.ctx.fillStyle = '#0f0f23';
+                this.ctx.fillRect(0, 0, width, height);
+                
+                // Calculate visible range based on zoom
+                const visibleDuration = this.audioBuffer.duration / this.zoomLevel;
+                const startTime = this.scrollOffset;
+                const endTime = startTime + visibleDuration;
+                
+                // Draw regions background
+                this.regions.forEach((region, index) => {
+                    const regionStartX = this.timeToX(region.start);
+                    const regionEndX = this.timeToX(region.end);
+                    
+                    if (regionEndX >= 0 && regionStartX <= width) {
+                        this.ctx.fillStyle = index === this.selectedRegionIndex 
+                            ? 'rgba(0, 212, 255, 0.1)' 
+                            : 'rgba(100, 100, 100, 0.1)';
+                        this.ctx.fillRect(
+                            Math.max(0, regionStartX),
+                            0,
+                            Math.min(width, regionEndX) - Math.max(0, regionStartX),
+                            height
+                        );
+                    }
+                });
+                
+                // Draw waveform
+                this.ctx.fillStyle = '#00d4ff';
+                
+                const samplesPerSecond = this.waveformData.length / this.audioBuffer.duration;
+                const startSample = Math.floor(startTime * samplesPerSecond);
+                const endSample = Math.ceil(endTime * samplesPerSecond);
+                
+                for (let i = startSample; i < endSample && i < this.waveformData.length; i++) {
+                    if (i < 0) continue;
+                    
+                    const data = this.waveformData[i];
+                    const x = ((i - startSample) / (endSample - startSample)) * width;
+                    const minY = centerY + (data.min * centerY * 0.9);
+                    const maxY = centerY + (data.max * centerY * 0.9);
+                    
+                    // Check if this sample is within any region
+                    const sampleTime = (i / this.waveformData.length) * this.audioBuffer.duration;
+                    const inRegion = this.regions.some(r => sampleTime >= r.start && sampleTime <= r.end);
+                    
+                    this.ctx.fillStyle = inRegion ? '#00d4ff' : '#444';
+                    this.ctx.fillRect(x, maxY, 1, minY - maxY);
+                }
+                
+                // Draw center line
+                this.ctx.strokeStyle = '#333';
+                this.ctx.lineWidth = 1;
+                this.ctx.beginPath();
+                this.ctx.moveTo(0, centerY);
+                this.ctx.lineTo(width, centerY);
+                this.ctx.stroke();
+                
+                // Draw in/out points
+                if (this.inPoint !== null) {
+                    const x = this.timeToX(this.inPoint);
+                    if (x >= 0 && x <= width) {
+                        this.ctx.strokeStyle = '#22c55e';
+                        this.ctx.lineWidth = 2;
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(x, 0);
+                        this.ctx.lineTo(x, height);
+                        this.ctx.stroke();
+                        
+                        this.ctx.fillStyle = '#22c55e';
+                        this.ctx.font = '12px sans-serif';
+                        this.ctx.fillText('IN', x + 4, 14);
+                    }
+                }
+                
+                if (this.outPoint !== null) {
+                    const x = this.timeToX(this.outPoint);
+                    if (x >= 0 && x <= width) {
+                        this.ctx.strokeStyle = '#ef4444';
+                        this.ctx.lineWidth = 2;
+                        this.ctx.beginPath();
+                        this.ctx.moveTo(x, 0);
+                        this.ctx.lineTo(x, height);
+                        this.ctx.stroke();
+                        
+                        this.ctx.fillStyle = '#ef4444';
+                        this.ctx.font = '12px sans-serif';
+                        this.ctx.fillText('OUT', x + 4, 14);
+                    }
+                }
+                
+                // Draw time markers
+                this.drawTimeMarkers(width, height);
+            }
+            
+            drawTimeMarkers(width, height) {
+                const visibleDuration = this.audioBuffer.duration / this.zoomLevel;
+                const startTime = this.scrollOffset;
+                
+                // Determine appropriate interval based on zoom
+                let interval = 1; // seconds
+                if (visibleDuration > 120) interval = 30;
+                else if (visibleDuration > 60) interval = 10;
+                else if (visibleDuration > 30) interval = 5;
+                else if (visibleDuration > 10) interval = 2;
+                else if (visibleDuration < 5) interval = 0.5;
+                
+                this.ctx.fillStyle = '#666';
+                this.ctx.font = '10px monospace';
+                
+                const firstMarker = Math.ceil(startTime / interval) * interval;
+                
+                for (let t = firstMarker; t < startTime + visibleDuration; t += interval) {
+                    const x = this.timeToX(t);
+                    if (x >= 0 && x <= width) {
+                        this.ctx.fillRect(x, height - 20, 1, 10);
+                        this.ctx.fillText(this.formatTime(t), x + 2, height - 4);
+                    }
+                }
+            }
+            
+            timeToX(time) {
+                const width = this.canvas.width / (window.devicePixelRatio || 1);
+                const visibleDuration = this.audioBuffer.duration / this.zoomLevel;
+                return ((time - this.scrollOffset) / visibleDuration) * width;
+            }
+            
+            xToTime(x) {
+                const width = this.canvas.width / (window.devicePixelRatio || 1);
+                const visibleDuration = this.audioBuffer.duration / this.zoomLevel;
+                return (x / width) * visibleDuration + this.scrollOffset;
+            }
+            
+            // ============================================
+            // Playback
+            // ============================================
+            
+            play() {
+                if (!this.audioBuffer) return;
+                
+                // Resume audio context if suspended
+                if (this.audioContext.state === 'suspended') {
+                    this.audioContext.resume();
+                }
+                
+                // Stop any existing playback
+                if (this.sourceNode) {
+                    this.sourceNode.stop();
+                    this.sourceNode.disconnect();
+                }
+                
+                // Determine what to play
+                let startOffset = this.isPaused ? this.pausedAt : this.playbackPosition;
+                
+                // If we have in/out points, constrain playback
+                let playStart = startOffset;
+                let playEnd = this.audioBuffer.duration;
+                
+                if (this.inPoint !== null && this.outPoint !== null) {
+                    playStart = Math.max(startOffset, this.inPoint);
+                    playEnd = this.outPoint;
+                    
+                    if (startOffset < this.inPoint || startOffset >= this.outPoint) {
+                        playStart = this.inPoint;
+                    }
+                }
+                
+                // Create nodes
+                this.sourceNode = this.audioContext.createBufferSource();
+                this.gainNode = this.audioContext.createGain();
+                
+                this.sourceNode.buffer = this.audioBuffer;
+                this.sourceNode.connect(this.gainNode);
+                this.gainNode.connect(this.audioContext.destination);
+                
+                // Apply fades for current region preview
+                // (full fade implementation in export)
+                
+                // Set loop if enabled
+                if (this.loopEnabled && this.inPoint !== null && this.outPoint !== null) {
+                    this.sourceNode.loop = true;
+                    this.sourceNode.loopStart = this.inPoint;
+                    this.sourceNode.loopEnd = this.outPoint;
+                }
+                
+                // Apply playback rate (tape-style: pitch changes with speed)
+                this.sourceNode.playbackRate.value = this.playbackRate;
+                
+                // Track timing (adjusted for playback rate)
+                this.startTime = this.audioContext.currentTime - (playStart / this.playbackRate);
+                
+                // Start playback
+                const duration = playEnd - playStart;
+                this.sourceNode.start(0, playStart, this.loopEnabled ? undefined : duration);
+                
+                this.isPlaying = true;
+                this.isPaused = false;
+                
+                // Update UI
+                this.updateTransportButtons();
+                
+                // Start animation
+                this.startPlayheadAnimation();
+                
+                // Handle playback end
+                if (!this.loopEnabled) {
+                    this.sourceNode.onended = () => {
+                        if (this.isPlaying) {
+                            this.stop();
+                        }
+                    };
+                }
+            }
+            
+            pause() {
+                if (!this.isPlaying) return;
+                
+                // Calculate paused position accounting for playback rate
+                const elapsedRealTime = this.audioContext.currentTime - this.startTime;
+                this.pausedAt = elapsedRealTime * this.playbackRate;
+                
+                if (this.sourceNode) {
+                    this.sourceNode.stop();
+                    this.sourceNode.disconnect();
+                    this.sourceNode = null;
+                }
+                
+                this.isPlaying = false;
+                this.isPaused = true;
+                
+                cancelAnimationFrame(this.animationId);
+                
+                this.updateTransportButtons();
+            }
+            
+            stop() {
+                if (this.sourceNode) {
+                    this.sourceNode.stop();
+                    this.sourceNode.disconnect();
+                    this.sourceNode = null;
+                }
+                
+                this.isPlaying = false;
+                this.isPaused = false;
+                this.playbackPosition = this.inPoint || 0;
+                this.pausedAt = 0;
+                
+                cancelAnimationFrame(this.animationId);
+                
+                this.updatePlayhead(this.playbackPosition);
+                this.updateCurrentTime(this.playbackPosition);
+                this.updateTransportButtons();
+            }
+            
+            startPlayheadAnimation() {
+                const animate = () => {
+                    if (!this.isPlaying) return;
+                    
+                    // Calculate current position accounting for playback rate
+                    const elapsedRealTime = this.audioContext.currentTime - this.startTime;
+                    const currentTime = elapsedRealTime * this.playbackRate;
+                    
+                    // Handle loop
+                    let displayTime = currentTime;
+                    if (this.loopEnabled && this.inPoint !== null && this.outPoint !== null) {
+                        const loopDuration = this.outPoint - this.inPoint;
+                        displayTime = this.inPoint + ((currentTime - this.inPoint) % loopDuration);
+                    }
+                    
+                    this.playbackPosition = displayTime;
+                    this.updatePlayhead(displayTime);
+                    this.updateCurrentTime(displayTime);
+                    
+                    // Auto-scroll to follow playhead when zoomed
+                    this.autoScrollToPlayhead(displayTime);
+                    
+                    this.animationId = requestAnimationFrame(animate);
+                };
+                
+                this.animationId = requestAnimationFrame(animate);
+            }
+            
+            autoScrollToPlayhead(time) {
+                if (this.zoomLevel <= 1) return;
+                
+                const width = this.canvas.width / (window.devicePixelRatio || 1);
+                const x = this.timeToX(time);
+                
+                // If playhead is near the right edge (past 80% of visible area), scroll forward
+                if (x > width * 0.8) {
+                    const visibleDuration = this.audioBuffer.duration / this.zoomLevel;
+                    const maxScroll = this.audioBuffer.duration - visibleDuration;
+                    
+                    // Scroll to put playhead at 20% from left
+                    this.scrollOffset = Math.min(maxScroll, time - visibleDuration * 0.2);
+                    this.updateScrollBar();
+                    this.drawWaveform();
+                    this.updateRegionOverlay();
+                }
+                // If playhead goes off left edge, scroll back
+                else if (x < 0) {
+                    const visibleDuration = this.audioBuffer.duration / this.zoomLevel;
+                    this.scrollOffset = Math.max(0, time - visibleDuration * 0.2);
+                    this.updateScrollBar();
+                    this.drawWaveform();
+                    this.updateRegionOverlay();
+                }
+            }
+            
+            updatePlayhead(time) {
+                if (!this.audioBuffer) return;
+                
+                const x = this.timeToX(time);
+                const width = this.canvas.width / (window.devicePixelRatio || 1);
+                
+                if (x >= 0 && x <= width) {
+                    this.playhead.style.display = 'block';
+                    this.playhead.style.left = x + 'px';
+                } else {
+                    this.playhead.style.display = 'none';
+                }
+            }
+            
+            // ============================================
+            // Scrubbing / Seeking
+            // ============================================
+            
+            handleCanvasClick(e) {
+                if (!this.audioBuffer) return;
+                
+                const rect = this.canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const time = this.xToTime(x);
+                
+                // Clamp to valid range
+                const clampedTime = Math.max(0, Math.min(time, this.audioBuffer.duration));
+                
+                this.playbackPosition = clampedTime;
+                
+                if (this.isPlaying) {
+                    // Restart playback from new position
+                    this.pausedAt = clampedTime;
+                    this.isPaused = true;
+                    this.play();
+                } else {
+                    this.pausedAt = clampedTime;
+                    this.isPaused = true;
+                    this.updatePlayhead(clampedTime);
+                    this.updateCurrentTime(clampedTime);
+                }
+            }
+            
+            handleCanvasMouseDown(e) {
+                // Could implement drag selection here for future enhancement
+            }
+            
+            // ============================================
+            // Edit Points
+            // ============================================
+            
+            setInPoint() {
+                if (!this.audioBuffer) return;
+                
+                const time = this.isPaused ? this.pausedAt : this.playbackPosition;
+                
+                // Validate
+                if (this.outPoint !== null && time >= this.outPoint) {
+                    this.showMessage('In point must be before Out point', 'error');
+                    return;
+                }
+                
+                this.inPoint = time;
+                this.drawWaveform();
+                this.updateRegionOverlay();
+                this.showMessage(`Set In: ${this.formatTime(time)}`, 'info');
+            }
+            
+            setOutPoint() {
+                if (!this.audioBuffer) return;
+                
+                const time = this.isPaused ? this.pausedAt : this.playbackPosition;
+                
+                // Validate
+                if (this.inPoint !== null && time <= this.inPoint) {
+                    this.showMessage('Out point must be after In point', 'error');
+                    return;
+                }
+                
+                this.outPoint = time;
+                this.drawWaveform();
+                this.updateRegionOverlay();
+                this.showMessage(`Set Out: ${this.formatTime(time)}`, 'info');
+            }
+            
+            clearPoints() {
+                this.inPoint = null;
+                this.outPoint = null;
+                this.drawWaveform();
+                this.updateRegionOverlay();
+                this.showMessage('Cleared In/Out points', 'info');
+            }
+            
+            updateRegionOverlay() {
+                if (this.inPoint !== null && this.outPoint !== null) {
+                    const startX = this.timeToX(this.inPoint);
+                    const endX = this.timeToX(this.outPoint);
+                    
+                    this.regionOverlay.style.display = 'block';
+                    this.regionOverlay.style.left = startX + 'px';
+                    this.regionOverlay.style.width = (endX - startX) + 'px';
+                } else {
+                    this.regionOverlay.style.display = 'none';
+                }
+            }
+            
+            // ============================================
+            // Non-Destructive Editing
+            // ============================================
+            
+            trim() {
+                if (this.inPoint === null || this.outPoint === null) {
+                    this.showMessage('Set In and Out points first', 'error');
+                    return;
+                }
+                
+                // Save state for undo
+                this.saveState();
+                
+                // Replace regions with just the trimmed area
+                this.regions = [{
+                    start: this.inPoint,
+                    end: this.outPoint,
+                    fadeIn: 0,
+                    fadeOut: 0
+                }];
+                this.selectedRegionIndex = 0;
+                
+                this.clearPoints();
+                this.updateRegionsList();
+                this.drawWaveform();
+                
+                this.showMessage(`Trimmed to ${this.formatTime(this.regions[0].start)} - ${this.formatTime(this.regions[0].end)}`, 'success');
+            }
+            
+            splitAtPlayhead() {
+                if (!this.audioBuffer) return;
+                
+                const splitTime = this.isPaused ? this.pausedAt : this.playbackPosition;
+                
+                // Find which region contains the split point
+                const regionIndex = this.regions.findIndex(r => splitTime > r.start && splitTime < r.end);
+                
+                if (regionIndex === -1) {
+                    this.showMessage('Playhead must be within a region to split', 'error');
+                    return;
+                }
+                
+                // Save state for undo
+                this.saveState();
+                
+                const region = this.regions[regionIndex];
+                
+                // Create two new regions
+                const region1 = {
+                    start: region.start,
+                    end: splitTime,
+                    fadeIn: region.fadeIn,
+                    fadeOut: 0
+                };
+                
+                const region2 = {
+                    start: splitTime,
+                    end: region.end,
+                    fadeIn: 0,
+                    fadeOut: region.fadeOut
+                };
+                
+                // Replace the original region with the two new ones
+                this.regions.splice(regionIndex, 1, region1, region2);
+                
+                this.updateRegionsList();
+                this.drawWaveform();
+                
+                this.showMessage(`Split at ${this.formatTime(splitTime)}`, 'success');
+            }
+            
+            deleteSelection() {
+                if (this.inPoint === null || this.outPoint === null) {
+                    this.showMessage('Set In and Out points to define selection', 'error');
+                    return;
+                }
+                
+                // Save state for undo
+                this.saveState();
+                
+                const deleteStart = this.inPoint;
+                const deleteEnd = this.outPoint;
+                
+                // Process each region
+                const newRegions = [];
+                
+                for (const region of this.regions) {
+                    // Region completely before deletion
+                    if (region.end <= deleteStart) {
+                        newRegions.push({ ...region });
+                    }
+                    // Region completely after deletion
+                    else if (region.start >= deleteEnd) {
+                        newRegions.push({ ...region });
+                    }
+                    // Region partially overlaps - split it
+                    else {
+                        // Part before deletion
+                        if (region.start < deleteStart) {
+                            newRegions.push({
+                                start: region.start,
+                                end: deleteStart,
+                                fadeIn: region.fadeIn,
+                                fadeOut: 0
+                            });
+                        }
+                        // Part after deletion
+                        if (region.end > deleteEnd) {
+                            newRegions.push({
+                                start: deleteEnd,
+                                end: region.end,
+                                fadeIn: 0,
+                                fadeOut: region.fadeOut
+                            });
+                        }
+                    }
+                }
+                
+                if (newRegions.length === 0) {
+                    this.showMessage('Cannot delete all audio', 'error');
+                    this.undo();
+                    return;
+                }
+                
+                this.regions = newRegions;
+                this.selectedRegionIndex = Math.min(this.selectedRegionIndex, this.regions.length - 1);
+                
+                this.clearPoints();
+                this.updateRegionsList();
+                this.drawWaveform();
+                
+                this.showMessage(`Deleted ${this.formatTime(deleteStart)} - ${this.formatTime(deleteEnd)}`, 'success');
+            }
+            
+            // ============================================
+            // Fades
+            // ============================================
+            
+            applyFadeIn() {
+                if (this.regions.length === 0) {
+                    this.showMessage('No regions to apply fade to', 'error');
+                    return;
+                }
+                
+                const fadeMs = parseInt(document.getElementById('fadeInMs').value, 10);
+                if (isNaN(fadeMs) || fadeMs < 0) {
+                    this.showMessage('Invalid fade duration', 'error');
+                    return;
+                }
+                
+                // Save state for undo
+                this.saveState();
+                
+                // Apply to first region (or selected region)
+                this.regions[0].fadeIn = fadeMs / 1000;
+                
+                this.updateRegionsList();
+                this.showMessage(`Fade In: ${fadeMs}ms applied`, 'success');
+            }
+            
+            applyFadeOut() {
+                if (this.regions.length === 0) {
+                    this.showMessage('No regions to apply fade to', 'error');
+                    return;
+                }
+                
+                const fadeMs = parseInt(document.getElementById('fadeOutMs').value, 10);
+                if (isNaN(fadeMs) || fadeMs < 0) {
+                    this.showMessage('Invalid fade duration', 'error');
+                    return;
+                }
+                
+                // Save state for undo
+                this.saveState();
+                
+                // Apply to last region
+                this.regions[this.regions.length - 1].fadeOut = fadeMs / 1000;
+                
+                this.updateRegionsList();
+                this.showMessage(`Fade Out: ${fadeMs}ms applied`, 'success');
+            }
+            
+            // ============================================
+            // Undo
+            // ============================================
+            
+            saveState() {
+                this.editHistory.push({
+                    regions: JSON.parse(JSON.stringify(this.regions)),
+                    inPoint: this.inPoint,
+                    outPoint: this.outPoint
+                });
+                
+                document.getElementById('undoBtn').disabled = false;
+            }
+            
+            undo() {
+                if (this.editHistory.length === 0) {
+                    this.showMessage('Nothing to undo', 'error');
+                    return;
+                }
+                
+                const state = this.editHistory.pop();
+                this.regions = state.regions;
+                this.inPoint = state.inPoint;
+                this.outPoint = state.outPoint;
+                
+                this.updateRegionsList();
+                this.updateRegionOverlay();
+                this.drawWaveform();
+                
+                if (this.editHistory.length === 0) {
+                    document.getElementById('undoBtn').disabled = true;
+                }
+                
+                this.showMessage('Undo successful', 'info');
+            }
+            
+            // ============================================
+            // Zoom
+            // ============================================
+            
+            zoomIn() {
+                this.zoomLevel = Math.min(50, this.zoomLevel * 1.5);
+                document.getElementById('zoomSlider').value = this.zoomLevel;
+                this.updateZoomDisplay();
+                this.drawWaveform();
+            }
+            
+            zoomOut() {
+                this.zoomLevel = Math.max(1, this.zoomLevel / 1.5);
+                document.getElementById('zoomSlider').value = this.zoomLevel;
+                this.updateZoomDisplay();
+                this.drawWaveform();
+            }
+            
+            updateZoomDisplay() {
+                document.getElementById('zoomLevel').textContent = this.zoomLevel.toFixed(1) + 'x';
+                this.updateScrollBar();
+            }
+            
+            // ============================================
+            // Scrolling
+            // ============================================
+            
+            handleWaveformScroll(e) {
+                if (!this.audioBuffer || this.zoomLevel <= 1) return;
+                
+                e.preventDefault();
+                
+                const visibleDuration = this.audioBuffer.duration / this.zoomLevel;
+                const maxScroll = this.audioBuffer.duration - visibleDuration;
+                
+                // Scroll amount based on wheel delta
+                const scrollAmount = (e.deltaX || e.deltaY) * 0.001 * visibleDuration;
+                
+                this.scrollOffset = Math.max(0, Math.min(maxScroll, this.scrollOffset + scrollAmount));
+                
+                this.updateScrollBar();
+                this.drawWaveform();
+                this.updatePlayhead(this.isPlaying ? this.playbackPosition : (this.isPaused ? this.pausedAt : this.playbackPosition));
+                this.updateRegionOverlay();
+            }
+            
+            handleScrollSlider(e) {
+                if (!this.audioBuffer || this.zoomLevel <= 1) return;
+                
+                const percent = parseFloat(e.target.value) / 100;
+                const visibleDuration = this.audioBuffer.duration / this.zoomLevel;
+                const maxScroll = this.audioBuffer.duration - visibleDuration;
+                
+                this.scrollOffset = percent * maxScroll;
+                
+                this.drawWaveform();
+                this.updatePlayhead(this.isPlaying ? this.playbackPosition : (this.isPaused ? this.pausedAt : this.playbackPosition));
+                this.updateRegionOverlay();
+            }
+            
+            updateScrollBar() {
+                const scrollContainer = document.getElementById('waveformScroll');
+                const scrollSlider = document.getElementById('scrollSlider');
+                
+                if (this.zoomLevel > 1 && this.audioBuffer) {
+                    scrollContainer.classList.add('visible');
+                    
+                    const visibleDuration = this.audioBuffer.duration / this.zoomLevel;
+                    const maxScroll = this.audioBuffer.duration - visibleDuration;
+                    
+                    if (maxScroll > 0) {
+                        const percent = (this.scrollOffset / maxScroll) * 100;
+                        scrollSlider.value = percent;
+                    }
+                } else {
+                    scrollContainer.classList.remove('visible');
+                    this.scrollOffset = 0;
+                }
+            }
+            
+            // ============================================
+            // Playback Speed (Tape-style)
+            // ============================================
+            
+            speedUp() {
+                // Increase speed in 0.05 increments (5% steps)
+                const newRate = Math.min(4.0, this.playbackRate + 0.05);
+                this.playbackRate = Math.round(newRate * 100) / 100; // Avoid floating point drift
+                this.updateSpeedDisplay();
+                this.applyPlaybackRate();
+            }
+            
+            speedDown() {
+                // Decrease speed in 0.05 increments (5% steps)
+                const newRate = Math.max(0.10, this.playbackRate - 0.05);
+                this.playbackRate = Math.round(newRate * 100) / 100; // Avoid floating point drift
+                this.updateSpeedDisplay();
+                this.applyPlaybackRate();
+            }
+            
+            resetSpeed() {
+                // Reset to 1.0x (click on display to reset)
+                this.playbackRate = 1.0;
+                this.updateSpeedDisplay();
+                this.applyPlaybackRate();
+                this.showMessage('Speed reset to 1.0x', 'info');
+            }
+            
+            updateSpeedDisplay() {
+                const display = document.getElementById('speedDisplay');
+                display.textContent = this.playbackRate.toFixed(2) + 'x';
+                
+                // Color code: normal = yellow, slow = blue, fast = red
+                if (this.playbackRate < 1) {
+                    display.style.color = '#67e8f9'; // cyan/blue for slow
+                } else if (this.playbackRate > 1) {
+                    display.style.color = '#fca5a5'; // red for fast
+                } else {
+                    display.style.color = '#fbbf24'; // yellow for normal
+                }
+            }
+            
+            applyPlaybackRate() {
+                // Apply rate change during live playback (tape-style: pitch changes)
+                if (this.sourceNode && this.isPlaying) {
+                    this.sourceNode.playbackRate.value = this.playbackRate;
+                }
+            }
+            
+            // ============================================
+            // Export
+            // ============================================
+            
+            async exportWav() {
+                if (!this.audioBuffer || this.regions.length === 0) {
+                    this.showMessage('Nothing to export', 'error');
+                    return;
+                }
+                
+                try {
+                    this.showMessage('Rendering audio...', 'info');
+                    document.getElementById('exportBtn').disabled = true;
+                    
+                    // Calculate total duration from regions
+                    let totalDuration = 0;
+                    for (const region of this.regions) {
+                        totalDuration += region.end - region.start;
+                    }
+                    
+                    // Create offline context
+                    const offlineContext = new OfflineAudioContext(
+                        this.audioBuffer.numberOfChannels,
+                        Math.ceil(totalDuration * this.audioBuffer.sampleRate),
+                        this.audioBuffer.sampleRate
+                    );
+                    
+                    // Schedule each region
+                    let currentTime = 0;
+                    
+                    for (const region of this.regions) {
+                        const duration = region.end - region.start;
+                        
+                        const source = offlineContext.createBufferSource();
+                        const gainNode = offlineContext.createGain();
+                        
+                        source.buffer = this.audioBuffer;
+                        source.connect(gainNode);
+                        gainNode.connect(offlineContext.destination);
+                        
+                        // Apply fade in
+                        if (region.fadeIn > 0) {
+                            gainNode.gain.setValueAtTime(0, currentTime);
+                            gainNode.gain.linearRampToValueAtTime(1, currentTime + region.fadeIn);
+                        }
+                        
+                        // Apply fade out
+                        if (region.fadeOut > 0) {
+                            const fadeOutStart = currentTime + duration - region.fadeOut;
+                            gainNode.gain.setValueAtTime(1, fadeOutStart);
+                            gainNode.gain.linearRampToValueAtTime(0, currentTime + duration);
+                        }
+                        
+                        source.start(currentTime, region.start, duration);
+                        currentTime += duration;
+                    }
+                    
+                    // Render
+                    const renderedBuffer = await offlineContext.startRendering();
+                    
+                    // Convert to WAV
+                    const wavBlob = this.audioBufferToWav(renderedBuffer);
+                    
+                    // Download
+                    const url = URL.createObjectURL(wavBlob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'edited_' + this.fileName.replace(/\.[^.]+$/, '') + '.wav';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    
+                    this.showMessage(`Exported: ${a.download}`, 'success');
+                    
+                } catch (error) {
+                    console.error('Export error:', error);
+                    this.showMessage(`Export failed: ${error.message}`, 'error');
+                } finally {
+                    document.getElementById('exportBtn').disabled = false;
+                }
+            }
+            
+            audioBufferToWav(audioBuffer) {
+                const numChannels = audioBuffer.numberOfChannels;
+                const sampleRate = audioBuffer.sampleRate;
+                const format = 1; // PCM
+                const bitsPerSample = 16;
+                
+                const bytesPerSample = bitsPerSample / 8;
+                const blockAlign = numChannels * bytesPerSample;
+                
+                const samples = audioBuffer.length;
+                const dataSize = samples * blockAlign;
+                const buffer = new ArrayBuffer(44 + dataSize);
+                const view = new DataView(buffer);
+                
+                // Write WAV header
+                this.writeString(view, 0, 'RIFF');
+                view.setUint32(4, 36 + dataSize, true);
+                this.writeString(view, 8, 'WAVE');
+                this.writeString(view, 12, 'fmt ');
+                view.setUint32(16, 16, true); // fmt chunk size
+                view.setUint16(20, format, true);
+                view.setUint16(22, numChannels, true);
+                view.setUint32(24, sampleRate, true);
+                view.setUint32(28, sampleRate * blockAlign, true);
+                view.setUint16(32, blockAlign, true);
+                view.setUint16(34, bitsPerSample, true);
+                this.writeString(view, 36, 'data');
+                view.setUint32(40, dataSize, true);
+                
+                // Write audio data
+                const channels = [];
+                for (let i = 0; i < numChannels; i++) {
+                    channels.push(audioBuffer.getChannelData(i));
+                }
+                
+                let offset = 44;
+                for (let i = 0; i < samples; i++) {
+                    for (let ch = 0; ch < numChannels; ch++) {
+                        let sample = channels[ch][i];
+                        // Clamp
+                        sample = Math.max(-1, Math.min(1, sample));
+                        // Convert to 16-bit
+                        const intSample = sample < 0 
+                            ? sample * 0x8000 
+                            : sample * 0x7FFF;
+                        view.setInt16(offset, intSample, true);
+                        offset += 2;
+                    }
+                }
+                
+                return new Blob([buffer], { type: 'audio/wav' });
+            }
+            
+            writeString(view, offset, string) {
+                for (let i = 0; i < string.length; i++) {
+                    view.setUint8(offset + i, string.charCodeAt(i));
+                }
+            }
+            
+            // ============================================
+            // UI Helpers
+            // ============================================
+            
+            showMessage(text, type) {
+                const el = document.getElementById('message');
+                el.textContent = text;
+                el.className = 'message visible ' + type;
+                
+                // Auto-hide after 5 seconds
+                setTimeout(() => {
+                    el.classList.remove('visible');
+                }, 5000);
+            }
+            
+            formatTime(seconds) {
+                const mins = Math.floor(seconds / 60);
+                const secs = seconds % 60;
+                const ms = Math.floor((secs % 1) * 1000);
+                return `${mins.toString().padStart(2, '0')}:${Math.floor(secs).toString().padStart(2, '0')}.${ms.toString().padStart(3, '0')}`;
+            }
+            
+            updateFileInfo() {
+                const info = document.getElementById('fileInfo');
+                info.textContent = `${this.fileName} (${this.formatTime(this.audioBuffer.duration)})`;
+                info.classList.add('loaded');
+                
+                document.getElementById('duration').textContent = `Duration: ${this.formatTime(this.audioBuffer.duration)}`;
+            }
+            
+            updateCurrentTime(time) {
+                document.getElementById('currentTime').textContent = this.formatTime(time);
+            }
+            
+            updateTransportButtons() {
+                const playBtn = document.getElementById('playBtn');
+                const pauseBtn = document.getElementById('pauseBtn');
+                
+                if (this.isPlaying) {
+                    playBtn.disabled = true;
+                    pauseBtn.disabled = false;
+                } else {
+                    playBtn.disabled = false;
+                    pauseBtn.disabled = true;
+                }
+            }
+            
+            enableControls() {
+                const buttons = [
+                    'playBtn', 'pauseBtn', 'stopBtn',
+                    'zoomInBtn', 'zoomOutBtn', 'zoomSlider',
+                    'setInBtn', 'setOutBtn', 'clearPointsBtn',
+                    'trimBtn', 'splitBtn', 'deleteBtn',
+                    'fadeInBtn', 'fadeOutBtn',
+                    'exportBtn',
+                    'speedUpBtn', 'speedDownBtn'
+                ];
+                
+                buttons.forEach(id => {
+                    document.getElementById(id).disabled = false;
+                });
+                
+                // Pause starts disabled
+                document.getElementById('pauseBtn').disabled = true;
+                document.getElementById('undoBtn').disabled = true;
+            }
+            
+            updateRegionsList() {
+                const container = document.getElementById('regionsList');
+                
+                if (this.regions.length === 0) {
+                    container.innerHTML = '<p style="color: #888; font-style: italic;">No regions</p>';
+                    return;
+                }
+                
+                container.innerHTML = this.regions.map((region, index) => `
+                    <div class="region-item ${index === this.selectedRegionIndex ? 'selected' : ''}">
+                        <span class="region-info">
+                            #${index + 1}: ${this.formatTime(region.start)} → ${this.formatTime(region.end)}
+                            ${region.fadeIn > 0 ? `(FadeIn: ${(region.fadeIn * 1000).toFixed(0)}ms)` : ''}
+                            ${region.fadeOut > 0 ? `(FadeOut: ${(region.fadeOut * 1000).toFixed(0)}ms)` : ''}
+                        </span>
+                        <span>${((region.end - region.start)).toFixed(2)}s</span>
                     </div>
-                </div>
-            </div>
+                `).join('');
+            }
+            
+            // ============================================
+            // Cleanup
+            // ============================================
+            
+            cleanup() {
+                // Stop playback
+                if (this.sourceNode) {
+                    try {
+                        this.sourceNode.stop();
+                        this.sourceNode.disconnect();
+                    } catch (e) {}
+                    this.sourceNode = null;
+                }
+                
+                if (this.gainNode) {
+                    try {
+                        this.gainNode.disconnect();
+                    } catch (e) {}
+                    this.gainNode = null;
+                }
+                
+                // Close audio context
+                if (this.audioContext) {
+                    this.audioContext.close();
+                    this.audioContext = null;
+                }
+                
+                // Cancel animation
+                if (this.animationId) {
+                    cancelAnimationFrame(this.animationId);
+                    this.animationId = null;
+                }
+                
+                // Reset state
+                this.audioBuffer = null;
+                this.isPlaying = false;
+                this.isPaused = false;
+                this.playbackPosition = 0;
+                this.pausedAt = 0;
+                
+                // Hide playhead
+                this.playhead.style.display = 'none';
+            }
+        }
 
-            <!-- Controls Section -->
-            <div class="controls-section">
-                <!-- Playback & Voice Mode -->
-                <div class="mode-controls">
-                    <div class="mode-group">
-                        <label>Playback</label>
-                        <div class="toggle-group">
-                            <button id="hold-mode-btn" class="toggle-btn active">Hold</button>
-                            <button id="trigger-mode-btn" class="toggle-btn">Trigger</button>
-                        </div>
-                    </div>
-                    <div class="mode-group">
-                        <label>Voice</label>
-                        <div class="toggle-group">
-                            <button id="mono-mode-btn" class="toggle-btn active">Mono</button>
-                            <button id="poly-mode-btn" class="toggle-btn">Poly</button>
-                        </div>
-                    </div>
-                    <div class="mode-group">
-                        <button id="keyboard-mode-btn" class="btn-icon" title="Keyboard Mode">
-                            <svg viewBox="0 0 24 24" fill="currentColor">
-                                <path d="M4 5h16a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V7a2 2 0 012-2zm1 2v3h3V7H5zm4 0v3h2V7H9zm3 0v3h2V7h-2zm3 0v3h3V7h-3zm-9 4v4h2v-4H6zm3 0v4h2v-4H9zm3 0v4h2v-4h-2zm3 0v4h2v-4h-2z"/>
-                            </svg>
-                        </button>
-                        <button id="velocity-btn" class="btn-icon" title="Velocity Sensitivity">VEL</button>
-                    </div>
-                </div>
-
-                <!-- Master Volume -->
-                <div class="master-section">
-                    <label>Master</label>
-                    <input type="range" id="master-volume" min="0" max="100" value="80" class="slider-vertical">
-                    <span id="master-value" class="value-display">80%</span>
-                </div>
-            </div>
-
-            <!-- Cue Parameters Section -->
-            <div class="params-section">
-                <div class="params-header">
-                    <span id="selected-cue-label">No cue selected</span>
-                    <div class="params-actions">
-                        <button id="select-all-btn" class="btn-small">Select All</button>
-                        <button id="clear-all-btn" class="btn-small btn-danger">Clear All</button>
-                    </div>
-                </div>
-                <div class="params-grid">
-                    <div class="param-control">
-                        <label>Level</label>
-                        <input type="range" id="param-level" min="-12" max="12" value="0" step="0.1" class="param-slider" disabled>
-                        <span id="param-level-value" class="param-value">0 dB</span>
-                    </div>
-                    <div class="param-control">
-                        <label>Filter</label>
-                        <input type="range" id="param-filter" min="80" max="17000" value="17000" step="10" class="param-slider" disabled>
-                        <span id="param-filter-value" class="param-value">17.0 kHz</span>
-                    </div>
-                    <div class="param-control">
-                        <label>Attack</label>
-                        <input type="range" id="param-attack" min="0" max="10000" value="0" step="1" class="param-slider" disabled>
-                        <span id="param-attack-value" class="param-value">0 ms</span>
-                    </div>
-                    <div class="param-control">
-                        <label>Release</label>
-                        <input type="range" id="param-release" min="0" max="10000" value="0" step="1" class="param-slider" disabled>
-                        <span id="param-release-value" class="param-value">0 ms</span>
-                    </div>
-                    <div class="param-control">
-                        <label>Key Shift</label>
-                        <input type="range" id="param-key-shift" min="-24" max="24" value="0" step="1" class="param-slider" disabled>
-                        <span id="param-key-shift-value" class="param-value">0 st</span>
-                    </div>
-                    <div class="param-control">
-                        <label>Time Stretch</label>
-                        <input type="range" id="param-time-stretch" min="25" max="400" value="100" step="1" class="param-slider" disabled>
-                        <span id="param-time-stretch-value" class="param-value">100%</span>
-                    </div>
-                    <div class="param-toggles">
-                        <button id="param-reverse-btn" class="toggle-btn" disabled>Reverse</button>
-                        <button id="param-favorite-btn" class="toggle-btn" disabled>★ Favorite</button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Pad Section -->
-            <div class="pad-section">
-                <div class="pad-nav">
-                    <button id="bank-prev-btn" class="btn-icon">◀</button>
-                    <span id="bank-indicator" class="bank-indicator">Bank 1 (1-8)</span>
-                    <button id="bank-next-btn" class="btn-icon">▶</button>
-                </div>
-                <div id="pad-grid" class="pad-grid">
-                    <!-- Pads 1-8 rendered by JS -->
-                </div>
-                <div class="autoset-section">
-                    <select id="autoset-mode" class="autoset-select">
-                        <option value="find-samples">Find Samples</option>
-                        <option value="slicer">Set Slicer</option>
-                        <option value="random">Set Random</option>
-                        <option value="key-shift-pad">Key Shift Pad</option>
-                    </select>
-                    <button id="autoset-btn" class="btn-primary">Autoset</button>
-                </div>
-            </div>
-
-            <!-- Undo/Redo -->
-            <div class="history-controls">
-                <button id="undo-btn" class="btn-icon" title="Undo (Ctrl+Z)" disabled>↶</button>
-                <button id="redo-btn" class="btn-icon" title="Redo (Ctrl+Shift+Z)" disabled>↷</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Context Menu -->
-    <div id="context-menu" class="context-menu hidden">
-        <button id="ctx-rename">Rename</button>
-        <button id="ctx-delete">Delete</button>
-        <button id="ctx-favorite">Toggle Favorite</button>
-    </div>
-
-    <!-- Scripts -->
-    <script src="js/storage.js"></script>
-    <script src="js/audio-engine.js"></script>
-    <script src="js/waveform.js"></script>
-    <script src="js/cue-manager.js"></script>
-    <script src="js/parameters.js"></script>
-    <script src="js/pad-ui.js"></script>
-    <script src="js/autoset.js"></script>
-    <script src="js/midi.js"></script>
-    <script src="js/app.js"></script>
+        // Initialize the editor
+        const editor = new AudioEditor();
+    </script>
 </body>
 </html>

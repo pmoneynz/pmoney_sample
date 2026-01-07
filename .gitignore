@@ -1,0 +1,9 @@
+# Ignore everything except index.html, css/, and js/
+*
+!.gitignore
+!index.html
+!css/
+!js/
+!css/**
+!js/**
+
