@@ -202,6 +202,96 @@ const Waveform = {
         this.cues = cues;
         this.selectedCueIds = selectedIds;
         this.render();
+        this.renderCueHandles();
+    },
+
+    // Handle drag callbacks
+    onHandleDrag: null,
+    
+    /**
+     * Render DOM-based cue handles for selected cues
+     */
+    renderCueHandles() {
+        const container = document.getElementById('cue-markers');
+        if (!container || !this.duration) return;
+        
+        // Clear existing handles
+        container.innerHTML = '';
+        
+        const viewDuration = this.duration / this.zoomLevel;
+        
+        for (const cue of this.cues) {
+            if (!this.selectedCueIds.includes(cue.id)) continue;
+            
+            // Calculate positions
+            const startPercent = ((cue.startTime - this.viewStart) / viewDuration) * 100;
+            const endTime = cue.endTime || (cue.startTime + 2); // Default 2 second region
+            const endPercent = ((endTime - this.viewStart) / viewDuration) * 100;
+            
+            // Create region element
+            const region = document.createElement('div');
+            region.className = 'cue-region selected';
+            region.style.left = startPercent + '%';
+            region.style.width = (endPercent - startPercent) + '%';
+            region.style.backgroundColor = cue.color || '#ff6b00';
+            container.appendChild(region);
+            
+            // Create start handle
+            const startHandle = document.createElement('div');
+            startHandle.className = 'cue-handle start';
+            startHandle.style.left = startPercent + '%';
+            startHandle.style.color = cue.color || '#ff6b00';
+            startHandle.dataset.cueId = cue.id;
+            startHandle.dataset.handleType = 'start';
+            this.setupHandleDrag(startHandle, cue, 'start');
+            container.appendChild(startHandle);
+            
+            // Create end handle
+            const endHandle = document.createElement('div');
+            endHandle.className = 'cue-handle end';
+            endHandle.style.left = endPercent + '%';
+            endHandle.style.color = cue.color || '#ff6b00';
+            endHandle.dataset.cueId = cue.id;
+            endHandle.dataset.handleType = 'end';
+            this.setupHandleDrag(endHandle, cue, 'end');
+            container.appendChild(endHandle);
+        }
+    },
+    
+    /**
+     * Setup drag behavior for a handle
+     */
+    setupHandleDrag(handle, cue, type) {
+        let isDragging = false;
+        
+        handle.addEventListener('mousedown', (e) => {
+            e.stopPropagation();
+            isDragging = true;
+            document.body.style.cursor = 'ew-resize';
+        });
+        
+        const onMouseMove = (e) => {
+            if (!isDragging) return;
+            
+            const rect = this.mainCanvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const percent = x / rect.width;
+            const viewDuration = this.duration / this.zoomLevel;
+            const time = this.viewStart + (percent * viewDuration);
+            const clampedTime = Math.max(0, Math.min(this.duration, time));
+            
+            if (this.onHandleDrag) {
+                this.onHandleDrag(cue.id, type, clampedTime);
+            }
+        };
+        
+        const onMouseUp = () => {
+            isDragging = false;
+            document.body.style.cursor = '';
+        };
+        
+        document.addEventListener('mousemove', onMouseMove);
+        document.addEventListener('mouseup', onMouseUp);
     },
 
     /**

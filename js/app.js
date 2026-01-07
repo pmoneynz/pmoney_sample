@@ -16,6 +16,11 @@ const App = {
     // Animation frame
     animationFrame: null,
 
+    // Undo/Redo stacks
+    undoStack: [],
+    redoStack: [],
+    maxHistorySize: 50,
+
     /**
      * Initialize the application
      */
@@ -25,6 +30,11 @@ const App = {
         CueManager.init();
         PadUI.init();
         Parameters.init();
+        
+        // Setup waveform handle drag callback
+        Waveform.onHandleDrag = (cueId, handleType, time) => {
+            this.handleCueDrag(cueId, handleType, time);
+        };
         
         // Initialize MIDI (non-blocking)
         MIDI.init().catch(() => console.log('MIDI not available'));
@@ -399,6 +409,102 @@ const App = {
     },
 
     /**
+     * Handle cue handle drag
+     */
+    handleCueDrag(cueId, handleType, time) {
+        const cue = CueManager.getCue(cueId);
+        if (!cue) return;
+        
+        // Save state for undo before modifying
+        this.pushUndoState();
+        
+        if (handleType === 'start') {
+            // Don't let start go past end
+            const endTime = cue.endTime || AudioEngine.getDuration();
+            if (time < endTime - 0.01) {
+                CueManager.updateCue(cueId, { startTime: time });
+            }
+        } else if (handleType === 'end') {
+            // Don't let end go before start
+            if (time > cue.startTime + 0.01) {
+                CueManager.updateCue(cueId, { endTime: time });
+            }
+        }
+        
+        Waveform.setCues(CueManager.getAllCues(), CueManager.selectedCueIds);
+        this.saveSession();
+    },
+
+    /**
+     * Push current state to undo stack
+     */
+    pushUndoState() {
+        const state = CueManager.getState();
+        this.undoStack.push(JSON.stringify(state));
+        
+        // Limit stack size
+        if (this.undoStack.length > this.maxHistorySize) {
+            this.undoStack.shift();
+        }
+        
+        // Clear redo stack on new action
+        this.redoStack = [];
+        
+        this.updateUndoRedoButtons();
+    },
+
+    /**
+     * Undo last action
+     */
+    undo() {
+        if (this.undoStack.length === 0) return;
+        
+        // Save current state to redo
+        const currentState = CueManager.getState();
+        this.redoStack.push(JSON.stringify(currentState));
+        
+        // Restore previous state
+        const prevState = JSON.parse(this.undoStack.pop());
+        CueManager.restoreState(prevState);
+        
+        PadUI.updateAllPads(CueManager.cues);
+        Waveform.setCues(CueManager.getAllCues(), CueManager.selectedCueIds);
+        this.updateUndoRedoButtons();
+        this.saveSession();
+    },
+
+    /**
+     * Redo last undone action
+     */
+    redo() {
+        if (this.redoStack.length === 0) return;
+        
+        // Save current state to undo
+        const currentState = CueManager.getState();
+        this.undoStack.push(JSON.stringify(currentState));
+        
+        // Restore next state
+        const nextState = JSON.parse(this.redoStack.pop());
+        CueManager.restoreState(nextState);
+        
+        PadUI.updateAllPads(CueManager.cues);
+        Waveform.setCues(CueManager.getAllCues(), CueManager.selectedCueIds);
+        this.updateUndoRedoButtons();
+        this.saveSession();
+    },
+
+    /**
+     * Update undo/redo button states
+     */
+    updateUndoRedoButtons() {
+        const undoBtn = document.getElementById('undo-btn');
+        const redoBtn = document.getElementById('redo-btn');
+        
+        if (undoBtn) undoBtn.disabled = this.undoStack.length === 0;
+        if (redoBtn) redoBtn.disabled = this.redoStack.length === 0;
+    },
+
+    /**
      * Setup mode control buttons
      */
     setupModeControls() {
@@ -562,6 +668,7 @@ const App = {
             switch (e.key) {
                 case 'Delete':
                 case 'Backspace':
+                    e.preventDefault();
                     this.deleteSelectedCues(e.shiftKey);
                     break;
                 case '+':
@@ -573,16 +680,30 @@ const App = {
                     Waveform.zoomOut();
                     break;
                 case 'z':
+                case 'Z':
                     if (e.ctrlKey || e.metaKey) {
+                        e.preventDefault();
                         if (e.shiftKey) {
-                            // Redo
+                            this.redo();
                         } else {
-                            // Undo
+                            this.undo();
                         }
                     }
                     break;
             }
         });
+
+        // Undo/Redo buttons
+        const undoBtn = document.getElementById('undo-btn');
+        const redoBtn = document.getElementById('redo-btn');
+        
+        if (undoBtn) {
+            undoBtn.addEventListener('click', () => this.undo());
+        }
+        
+        if (redoBtn) {
+            redoBtn.addEventListener('click', () => this.redo());
+        }
     },
 
     /**
@@ -590,6 +711,10 @@ const App = {
      */
     deleteSelectedCues(force = false) {
         const selected = CueManager.selectedCueIds.slice();
+        if (selected.length === 0) return;
+        
+        // Save state for undo
+        this.pushUndoState();
         
         for (const padIndex of selected) {
             const cue = CueManager.getCue(padIndex);
@@ -791,6 +916,9 @@ const App = {
                 // Select the cue
                 CueManager.selectCue(padIndex, e.ctrlKey || e.metaKey);
             } else if (this.isLoaded) {
+                // Save state for undo
+                this.pushUndoState();
+                
                 // Create new cue at playhead
                 const color = Waveform.getPositionColor(this.playheadPosition);
                 CueManager.createCue(padIndex, this.playheadPosition, color);
