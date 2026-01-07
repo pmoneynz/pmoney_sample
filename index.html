@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>P-Money Sample</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div id="app">
+        <!-- Empty State: Load Audio -->
+        <div id="empty-state" class="empty-state">
+            <div class="drop-zone" id="drop-zone">
+                <div class="drop-zone-content">
+                    <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="17 8 12 3 7 8"/>
+                        <line x1="12" y1="3" x2="12" y2="15"/>
+                    </svg>
+                    <p class="drop-text">Drag & drop audio file here</p>
+                    <p class="drop-subtext">or</p>
+                    <button id="load-file-btn" class="btn-primary">Load audio file</button>
+                    <input type="file" id="file-input" accept="audio/*,.wav,.mp3,.aiff,.aif,.m4a,.aac,.flac,.ogg" hidden>
+                    <p class="format-hint">Supports: WAV, MP3, AIFF, AAC, FLAC, OGG</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loaded State: Main Application -->
+        <div id="loaded-state" class="loaded-state hidden">
+            <!-- Track Info Bar -->
+            <div class="track-info-bar">
+                <div class="track-info">
+                    <span id="track-name" class="track-name">No file loaded</span>
+                    <span id="track-duration" class="track-duration">00:00</span>
+                </div>
+                <div class="track-time">
+                    <span id="elapsed-time" class="elapsed-time">00:00.000</span>
+                </div>
+                <div class="track-analysis">
+                    <div class="analysis-item">
+                        <span class="analysis-label">BPM</span>
+                        <span id="track-bpm" class="analysis-value">--</span>
+                    </div>
+                    <div class="analysis-item">
+                        <span class="analysis-label">KEY</span>
+                        <span id="track-key" class="analysis-value">--</span>
+                    </div>
+                </div>
+                <button id="eject-btn" class="btn-icon eject-btn" title="Eject file">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 5l-8 9h16l-8-9zm-8 11h16v2H4v-2z"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Loading Overlay -->
+            <div id="loading-overlay" class="loading-overlay hidden">
+                <div class="loading-content">
+                    <p id="loading-text">Loading audio...</p>
+                    <div class="progress-bar">
+                        <div id="progress-fill" class="progress-fill"></div>
+                    </div>
+                    <button id="cancel-load-btn" class="btn-secondary">Cancel</button>
+                </div>
+            </div>
+
+            <!-- Waveform Section -->
+            <div class="waveform-section">
+                <!-- Overview Waveform -->
+                <div class="waveform-overview">
+                    <canvas id="overview-canvas"></canvas>
+                    <div id="overview-playhead" class="overview-playhead"></div>
+                    <div id="overview-viewport" class="overview-viewport"></div>
+                </div>
+
+                <!-- Main Waveform -->
+                <div class="waveform-main">
+                    <canvas id="main-canvas"></canvas>
+                    <div id="main-playhead" class="main-playhead"></div>
+                    <div id="cue-markers" class="cue-markers"></div>
+                    
+                    <!-- Waveform Controls -->
+                    <div class="waveform-controls">
+                        <button id="zoom-in-btn" class="btn-icon" title="Zoom In">+</button>
+                        <button id="zoom-out-btn" class="btn-icon" title="Zoom Out">−</button>
+                        <button id="freeze-btn" class="btn-icon" title="Freeze View">
+                            <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+                                <path d="M12 2L9 5H6v3l-3 3 3 3v3h3l3 3 3-3h3v-3l3-3-3-3V5h-3l-3-3zm0 4a6 6 0 110 12 6 6 0 010-12z"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controls Section -->
+            <div class="controls-section">
+                <!-- Playback & Voice Mode -->
+                <div class="mode-controls">
+                    <div class="mode-group">
+                        <label>Playback</label>
+                        <div class="toggle-group">
+                            <button id="hold-mode-btn" class="toggle-btn active">Hold</button>
+                            <button id="trigger-mode-btn" class="toggle-btn">Trigger</button>
+                        </div>
+                    </div>
+                    <div class="mode-group">
+                        <label>Voice</label>
+                        <div class="toggle-group">
+                            <button id="mono-mode-btn" class="toggle-btn active">Mono</button>
+                            <button id="poly-mode-btn" class="toggle-btn">Poly</button>
+                        </div>
+                    </div>
+                    <div class="mode-group">
+                        <button id="keyboard-mode-btn" class="btn-icon" title="Keyboard Mode">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M4 5h16a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V7a2 2 0 012-2zm1 2v3h3V7H5zm4 0v3h2V7H9zm3 0v3h2V7h-2zm3 0v3h3V7h-3zm-9 4v4h2v-4H6zm3 0v4h2v-4H9zm3 0v4h2v-4h-2zm3 0v4h2v-4h-2z"/>
+                            </svg>
+                        </button>
+                        <button id="velocity-btn" class="btn-icon" title="Velocity Sensitivity">VEL</button>
+                    </div>
+                </div>
+
+                <!-- Master Volume -->
+                <div class="master-section">
+                    <label>Master</label>
+                    <input type="range" id="master-volume" min="0" max="100" value="80" class="slider-vertical">
+                    <span id="master-value" class="value-display">80%</span>
+                </div>
+            </div>
+
+            <!-- Cue Parameters Section -->
+            <div class="params-section">
+                <div class="params-header">
+                    <span id="selected-cue-label">No cue selected</span>
+                    <div class="params-actions">
+                        <button id="select-all-btn" class="btn-small">Select All</button>
+                        <button id="clear-all-btn" class="btn-small btn-danger">Clear All</button>
+                    </div>
+                </div>
+                <div class="params-grid">
+                    <div class="param-control">
+                        <label>Level</label>
+                        <input type="range" id="param-level" min="-12" max="12" value="0" step="0.1" class="param-slider" disabled>
+                        <span id="param-level-value" class="param-value">0 dB</span>
+                    </div>
+                    <div class="param-control">
+                        <label>Filter</label>
+                        <input type="range" id="param-filter" min="80" max="17000" value="17000" step="10" class="param-slider" disabled>
+                        <span id="param-filter-value" class="param-value">17.0 kHz</span>
+                    </div>
+                    <div class="param-control">
+                        <label>Attack</label>
+                        <input type="range" id="param-attack" min="0" max="10000" value="0" step="1" class="param-slider" disabled>
+                        <span id="param-attack-value" class="param-value">0 ms</span>
+                    </div>
+                    <div class="param-control">
+                        <label>Release</label>
+                        <input type="range" id="param-release" min="0" max="10000" value="0" step="1" class="param-slider" disabled>
+                        <span id="param-release-value" class="param-value">0 ms</span>
+                    </div>
+                    <div class="param-control">
+                        <label>Key Shift</label>
+                        <input type="range" id="param-key-shift" min="-24" max="24" value="0" step="1" class="param-slider" disabled>
+                        <span id="param-key-shift-value" class="param-value">0 st</span>
+                    </div>
+                    <div class="param-control">
+                        <label>Time Stretch</label>
+                        <input type="range" id="param-time-stretch" min="25" max="400" value="100" step="1" class="param-slider" disabled>
+                        <span id="param-time-stretch-value" class="param-value">100%</span>
+                    </div>
+                    <div class="param-toggles">
+                        <button id="param-reverse-btn" class="toggle-btn" disabled>Reverse</button>
+                        <button id="param-favorite-btn" class="toggle-btn" disabled>★ Favorite</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pad Section -->
+            <div class="pad-section">
+                <div class="pad-nav">
+                    <button id="bank-prev-btn" class="btn-icon">◀</button>
+                    <span id="bank-indicator" class="bank-indicator">Bank 1 (1-8)</span>
+                    <button id="bank-next-btn" class="btn-icon">▶</button>
+                </div>
+                <div id="pad-grid" class="pad-grid">
+                    <!-- Pads 1-8 rendered by JS -->
+                </div>
+                <div class="autoset-section">
+                    <select id="autoset-mode" class="autoset-select">
+                        <option value="find-samples">Find Samples</option>
+                        <option value="slicer">Set Slicer</option>
+                        <option value="random">Set Random</option>
+                        <option value="key-shift-pad">Key Shift Pad</option>
+                    </select>
+                    <button id="autoset-btn" class="btn-primary">Autoset</button>
+                </div>
+            </div>
+
+            <!-- Undo/Redo -->
+            <div class="history-controls">
+                <button id="undo-btn" class="btn-icon" title="Undo (Ctrl+Z)" disabled>↶</button>
+                <button id="redo-btn" class="btn-icon" title="Redo (Ctrl+Shift+Z)" disabled>↷</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Context Menu -->
+    <div id="context-menu" class="context-menu hidden">
+        <button id="ctx-rename">Rename</button>
+        <button id="ctx-delete">Delete</button>
+        <button id="ctx-favorite">Toggle Favorite</button>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/storage.js"></script>
+    <script src="js/audio-engine.js"></script>
+    <script src="js/waveform.js"></script>
+    <script src="js/cue-manager.js"></script>
+    <script src="js/parameters.js"></script>
+    <script src="js/pad-ui.js"></script>
+    <script src="js/autoset.js"></script>
+    <script src="js/midi.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
