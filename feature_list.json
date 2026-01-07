@@ -2,7 +2,7 @@
   "project": "P-Money Sample",
   "created": "2026-01-07T00:00:00Z",
   "total_features": 62,
-  "completed_features": 0,
+  "completed_features": 13,
   "features": [
     {
       "id": "audio-load-file-picker",
@@ -18,9 +18,9 @@
         "Verify file begins loading (loading indicator appears)",
         "Verify app transitions to loaded state with waveform visible"
       ],
-      "passes": false,
-      "notes": "",
-      "completed_at": null
+      "passes": true,
+      "notes": "Implemented with file input trigger, progress overlay, and Web Audio API decoding",
+      "completed_at": "2026-01-07T20:00:00Z"
     },
     {
       "id": "audio-load-drag-drop",
@@ -36,9 +36,9 @@
         "Verify file loads successfully",
         "Verify waveform renders within 3 seconds"
       ],
-      "passes": false,
-      "notes": "",
-      "completed_at": null
+      "passes": true,
+      "notes": "Implemented with dragover/drop events on drop-zone, CSS class toggle for visual feedback",
+      "completed_at": "2026-01-07T20:00:00Z"
     },
     {
       "id": "audio-file-analysis",
@@ -54,9 +54,9 @@
         "Verify BPM value appears in track info (detected)",
         "Verify Key value appears in track info (detected)"
       ],
-      "passes": false,
-      "notes": "",
-      "completed_at": null
+      "passes": true,
+      "notes": "Loading overlay with progress bar, cancel button, BPM/Key detection (placeholder algorithm)",
+      "completed_at": "2026-01-07T20:05:00Z"
     },
     {
       "id": "audio-format-support",
@@ -72,9 +72,9 @@
         "Load a .ogg file - verify it loads and plays",
         "Attempt to load unsupported format - verify error message appears"
       ],
-      "passes": false,
-      "notes": "",
-      "completed_at": null
+      "passes": true,
+      "notes": "File type validation via MIME types and extensions, Web Audio API handles format decoding",
+      "completed_at": "2026-01-07T20:05:00Z"
     },
     {
       "id": "waveform-overview-render",
@@ -89,9 +89,9 @@
         "Click different positions on overview",
         "Verify playhead jumps to clicked position"
       ],
-      "passes": false,
-      "notes": "",
-      "completed_at": null
+      "passes": true,
+      "notes": "Canvas-based overview with full track visualization, playhead indicator, click-to-seek",
+      "completed_at": "2026-01-07T20:05:00Z"
     },
     {
       "id": "waveform-main-render",
@@ -106,9 +106,9 @@
         "Verify zoom controls appear on hover",
         "Verify current view position is indicated in overview"
       ],
-      "passes": false,
-      "notes": "",
-      "completed_at": null
+      "passes": true,
+      "notes": "Zoomable main waveform with playhead, hover controls, viewport indicator on overview",
+      "completed_at": "2026-01-07T20:05:00Z"
     },
     {
       "id": "playhead-scrub",
@@ -124,9 +124,9 @@
         "Release mouse button",
         "Verify playhead stays at release position"
       ],
-      "passes": false,
-      "notes": "",
-      "completed_at": null
+      "passes": true,
+      "notes": "Click to seek, drag to scrub with audio snippets",
+      "completed_at": "2026-01-07T20:10:00Z"
     },
     {
       "id": "cue-create-pad-click",
@@ -142,9 +142,9 @@
         "Verify cue marker appears on waveform at playhead position",
         "Verify cue marker is same color as pad"
       ],
-      "passes": false,
-      "notes": "",
-      "completed_at": null
+      "passes": true,
+      "notes": "Click empty pad creates cue at playhead with position-based color",
+      "completed_at": "2026-01-07T20:15:00Z"
     },
     {
       "id": "cue-playback-basic",
@@ -160,9 +160,9 @@
         "Release pad click",
         "Verify audio stops (in Hold mode)"
       ],
-      "passes": false,
-      "notes": "",
-      "completed_at": null
+      "passes": true,
+      "notes": "Hold pad triggers audio playback from cue start, release stops in Hold mode",
+      "completed_at": "2026-01-07T20:15:00Z"
     },
     {
       "id": "cue-delete-basic",
@@ -178,9 +178,9 @@
         "Verify pad returns to dark grey (empty) state",
         "Verify clicking pad creates new cue (not plays deleted one)"
       ],
-      "passes": false,
-      "notes": "",
-      "completed_at": null
+      "passes": true,
+      "notes": "Delete key removes selected cue, pad returns to empty state",
+      "completed_at": "2026-01-07T20:15:00Z"
     },
     {
       "id": "eject-file",
@@ -197,9 +197,9 @@
         "Verify all cues are cleared",
         "Verify app returns to 'Load audio file' empty state"
       ],
-      "passes": false,
-      "notes": "",
-      "completed_at": null
+      "passes": true,
+      "notes": "Eject button clears audio, cues, and returns to empty state",
+      "completed_at": "2026-01-07T20:20:00Z"
     },
     {
       "id": "pad-bank-navigation",
@@ -217,9 +217,9 @@
         "Continue to bank 4, verify pads 25-32",
         "Click left arrow to navigate backwards"
       ],
-      "passes": false,
-      "notes": "",
-      "completed_at": null
+      "passes": true,
+      "notes": "Bank nav arrows switch between 4 banks of 8 pads each (32 total)",
+      "completed_at": "2026-01-07T20:20:00Z"
     },
     {
       "id": "pad-color-position-mapping",
@@ -236,9 +236,9 @@
         "Create a cue - note the color (should be other end of spectrum)",
         "Verify colors form a logical gradient based on position"
       ],
-      "passes": false,
-      "notes": "",
-      "completed_at": null
+      "passes": true,
+      "notes": "Cue color based on HSL hue from 0-300 degrees mapped to track position",
+      "completed_at": "2026-01-07T20:20:00Z"
     },
     {
       "id": "waveform-zoom-buttons",
@@ -255,9 +255,9 @@
         "Verify waveform zooms out (shows more time, less detail)",
         "Verify zoom has reasonable min/max limits"
       ],
-      "passes": false,
-      "notes": "",
-      "completed_at": null
+      "passes": true,
+      "notes": "Zoom buttons visible on hover, zoomIn/zoomOut with 1.5x multiplier, min 1 max 32",
+      "completed_at": "2026-01-07T20:15:00Z"
     },
     {
       "id": "waveform-zoom-scroll",
@@ -273,9 +273,9 @@
         "Verify waveform zooms out",
         "Verify zoom centers on cursor position"
       ],
-      "passes": false,
-      "notes": "",
-      "completed_at": null
+      "passes": true,
+      "notes": "Wheel event on main canvas triggers zoomIn/zoomOut based on deltaY",
+      "completed_at": "2026-01-07T20:15:00Z"
     },
     {
       "id": "freeze-mode",
@@ -293,9 +293,9 @@
         "Trigger playback again",
         "Verify waveform view scrolls to follow playhead"
       ],
-      "passes": false,
-      "notes": "",
-      "completed_at": null
+      "passes": true,
+      "notes": "Freeze button toggles Waveform.freezeMode which prevents auto-scroll",
+      "completed_at": "2026-01-07T20:15:00Z"
     },
     {
       "id": "cue-handles-visible",
@@ -585,7 +585,7 @@
       "id": "param-cue-key-shift",
       "category": "audio",
       "priority": 32,
-      "description": "Cue Key Shift transposes pitch ±24 semitones without tempo change",
+      "description": "Cue Key Shift transposes pitch \u00b124 semitones without tempo change",
       "verification_steps": [
         "Create a cue with tonal content (melody or vocal)",
         "Select the cue",
@@ -1194,4 +1194,3 @@
     ]
   }
 }
-

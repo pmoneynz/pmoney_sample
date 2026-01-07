@@ -248,6 +248,10 @@ const App = {
         const zoomOutBtn = document.getElementById('zoom-out-btn');
         const freezeBtn = document.getElementById('freeze-btn');
 
+        // Scrubbing state
+        let isScrubbing = false;
+        let scrubVoice = null;
+
         // Overview click to seek
         if (overviewCanvas) {
             overviewCanvas.addEventListener('click', (e) => {
@@ -257,12 +261,43 @@ const App = {
             });
         }
 
-        // Main waveform click to seek
+        // Main waveform mouse down - start scrubbing
         if (mainCanvas) {
-            mainCanvas.addEventListener('click', (e) => {
-                if (!this.isLoaded) return;
+            mainCanvas.addEventListener('mousedown', (e) => {
+                if (!this.isLoaded || e.button !== 0) return;
+                
+                isScrubbing = true;
                 const time = Waveform.getTimeFromMainClick(e);
                 this.seekTo(time);
+                
+                // Start scrub audio
+                this.startScrubAudio(time);
+            });
+
+            mainCanvas.addEventListener('mousemove', (e) => {
+                if (!isScrubbing || !this.isLoaded) return;
+                
+                const time = Waveform.getTimeFromMainClick(e);
+                this.seekTo(time);
+                
+                // Update scrub audio position
+                this.updateScrubAudio(time);
+            });
+
+            mainCanvas.addEventListener('mouseup', (e) => {
+                if (!isScrubbing) return;
+                isScrubbing = false;
+                
+                // Stop scrub audio
+                this.stopScrubAudio();
+            });
+
+            mainCanvas.addEventListener('mouseleave', (e) => {
+                if (!isScrubbing) return;
+                isScrubbing = false;
+                
+                // Stop scrub audio
+                this.stopScrubAudio();
             });
         }
 
@@ -291,6 +326,76 @@ const App = {
         this.playheadPosition = Math.max(0, Math.min(AudioEngine.getDuration(), time));
         Waveform.setPlayheadPosition(this.playheadPosition);
         this.updateElapsedTime();
+    },
+
+    // Scrub audio state
+    scrubSource: null,
+    scrubGain: null,
+    lastScrubTime: 0,
+
+    /**
+     * Start scrub audio playback
+     */
+    startScrubAudio(time) {
+        if (!AudioEngine.audioBuffer || !AudioEngine.context) return;
+
+        // Create scrub gain node if needed
+        if (!this.scrubGain) {
+            this.scrubGain = AudioEngine.context.createGain();
+            this.scrubGain.connect(AudioEngine.masterGain);
+        }
+
+        this.lastScrubTime = time;
+        this.playScrubSnippet(time);
+    },
+
+    /**
+     * Update scrub audio position
+     */
+    updateScrubAudio(time) {
+        // Only play new snippet if position changed significantly
+        if (Math.abs(time - this.lastScrubTime) > 0.02) {
+            this.lastScrubTime = time;
+            this.playScrubSnippet(time);
+        }
+    },
+
+    /**
+     * Play a short scrub snippet at the given time
+     */
+    playScrubSnippet(time) {
+        if (!AudioEngine.audioBuffer || !AudioEngine.context) return;
+
+        // Stop existing scrub source
+        if (this.scrubSource) {
+            try {
+                this.scrubSource.stop();
+            } catch (e) {}
+        }
+
+        // Create new source for scrub
+        this.scrubSource = AudioEngine.context.createBufferSource();
+        this.scrubSource.buffer = AudioEngine.audioBuffer;
+        this.scrubSource.connect(this.scrubGain);
+
+        // Play a short snippet (50ms)
+        const duration = 0.05;
+        const startTime = Math.max(0, Math.min(time, AudioEngine.audioBuffer.duration - duration));
+        
+        this.scrubGain.gain.setValueAtTime(0.7, AudioEngine.context.currentTime);
+        this.scrubSource.start(0, startTime, duration);
+    },
+
+    /**
+     * Stop scrub audio
+     */
+    stopScrubAudio() {
+        if (this.scrubSource) {
+            try {
+                this.scrubSource.stop();
+            } catch (e) {}
+            this.scrubSource = null;
+        }
     },
 
     /**
